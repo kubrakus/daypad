@@ -88,6 +88,9 @@ main{flex:1;min-width:0;overflow:hidden;display:flex;flex-direction:column}
 .hero .hs{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
 .hpill{background:rgba(255,255,255,.16);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:7px 11px;font-size:12.5px}
 .hpill b{font-size:15px;margin-right:3px}
+.kwref{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 14px;font-size:13px;color:var(--ink2)}
+.kwref div{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:default;user-select:text}
+.kwref kbd{font:600 11.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-width:28px;text-align:center;padding:1px 6px;border-radius:5px;background:var(--surface2);border:1px solid var(--line);border-bottom-width:2px;color:var(--ink)}
 .hpill.hgo{cursor:pointer;transition:background .15s}.hpill.hgo:hover{background:rgba(255,255,255,.28)}
 .hcta{margin-left:auto;background:rgba(255,255,255,.96);color:#1c1f26;border-radius:16px;padding:16px 18px;min-width:260px;box-shadow:0 8px 22px rgba(0,0,0,.15)}
 .hcta .n{font-size:30px;font-weight:800;letter-spacing:-.02em;color:color-mix(in srgb,var(--acc) 82%,#000)}
@@ -2007,6 +2010,13 @@ const AVATARS = {
     ${EYE(35,41,'<circle cx="35" cy="41" r="3.6" fill="var(--av-ink)"/><circle cx="36" cy="40" r="1.2" fill="#fff"/>')}${EYE(65,41,'<circle cx="65" cy="41" r="3.6" fill="var(--av-ink)"/><circle cx="66" cy="40" r="1.2" fill="#fff"/>')}
     <ellipse cx="50" cy="56" rx="5.5" ry="3.8" fill="var(--av-ink)"/>
     <path d="M50 59 Q50 65 44 65 M50 59 Q50 65 56 65" fill="none" stroke="var(--av-ink)" stroke-width="2" stroke-linecap="round"/>${BLUSH(24,76,57)}</svg>`},
+  ghost:{l:'Hayalet', svg:`<svg viewBox="0 -14 100 98">
+    <path d="M17 44 Q5 46 6 58 Q12 53 18 55 Z" ${AVI} stroke-width="2.6" stroke-linejoin="round"/><path d="M83 44 Q95 46 94 58 Q88 53 82 55 Z" ${AVI} stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M17 76 V32 Q17 -6 50 -6 Q83 -6 83 32 V76 Q78 69 72.5 76 Q67 83 61.5 76 Q56 69 50 76 Q44 83 38.5 76 Q33 69 27.5 76 Q22 83 17 76 Z" ${AVI} stroke-width="3" stroke-linejoin="round"/>
+    <path d="M27 10 Q31 2 39 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+    ${EYE(37,30,'<ellipse cx="37" cy="30" rx="5.2" ry="7.2" fill="var(--av-ink)"/><circle cx="38.8" cy="27" r="1.9" fill="#fff"/>')}
+    ${EYE(63,30,'<ellipse cx="63" cy="30" rx="5.2" ry="7.2" fill="var(--av-ink)"/><circle cx="64.8" cy="27" r="1.9" fill="#fff"/>')}
+    <ellipse cx="50" cy="47" rx="5.5" ry="6.5" fill="var(--av-ink)"/><ellipse cx="50" cy="50" rx="3.2" ry="2.6" fill="var(--av-3)"/>${BLUSH(27,73,42)}</svg>`},
   bunny:{l:'Tavşan', svg:`<svg viewBox="0 -14 100 98">
     <ellipse cx="34" cy="2" rx="9.5" ry="25" ${AVI} stroke-width="3"/><ellipse cx="66" cy="2" rx="9.5" ry="25" ${AVI} stroke-width="3"/>
     <ellipse cx="34" cy="4" rx="4" ry="16" fill="var(--av-3)" opacity=".75"/><ellipse cx="66" cy="4" rx="4" ry="16" fill="var(--av-3)" opacity=".75"/>
@@ -2652,14 +2662,33 @@ const AIP_INFO = {
   gemini:{key:true, keyUrl:'https://aistudio.google.com/apikey', hint:'Google AI Studio\'dan alınan API anahtarıyla çalışır.'},
   compat:{key:true, optionalKey:true, hint:'OpenAI ile aynı arayüzü kullanan her servis: Ollama ve LM Studio (bilgisayarında çalışır, veri dışarı çıkmaz), OpenRouter, Groq, Mistral…'},
 };
+function claudeDiagHTML(x){
+  const tips=[];
+  if(x.env?.includes('CLAUDE_CODE_OAUTH_TOKEN')) tips.push('Ortamda <code>CLAUDE_CODE_OAUTH_TOKEN</code> tanımlı. Claude Code <code>/login</code> yerine bu tokenı kullanır; süresi dolmuşsa giriş yapmak işe yaramaz. Değişkeni kaldır (Windows: Sistem › Ortam değişkenleri) ya da <code>claude setup-token</code> ile yenile, sonra Daypad\'i kapatıp aç.');
+  if(x.env?.includes('ANTHROPIC_API_KEY')||x.env?.includes('ANTHROPIC_AUTH_TOKEN')) tips.push('Ortamda Anthropic anahtarı tanımlı; Claude Code önce onu kullanır. Geçersizse kaldır ya da yenile.');
+  if((x.all||[]).length>1) tips.push('Bilgisayarda birden fazla <code>claude</code> var; Daypad ilkini kullanıyor. Eski olanı kaldırmak karışıklığı önler.');
+  if(x.error && !tips.length) tips.push('Giriş, Daypad\'in çalıştığı Windows hesabında yapılmalı. <b>Yönetici olarak</b> açılan PowerShell farklı bir hesapta olabilir: Daypad\'in kendi terminalinde <code>claude</code> yazıp <code>/login</code> yap, sonra Daypad\'i kapatıp aç.');
+  return `<div class="scard" style="padding:10px 12px;margin-top:8px;font-size:12.5px;line-height:1.6" data-noi18n>
+    ${x.error?`<div style="color:var(--bad)">${esc(x.error)}</div>`:''}
+    <div>Kullanılan: <code>${esc(x.bin||'bulunamadı')}</code> ${esc(x.version||'')}</div>
+    ${(x.all||[]).length>1?`<div>Bulunanlar: ${x.all.map(a=>`<code>${esc(a)}</code>`).join(' · ')}</div>`:''}
+    <div>Hesap: <code>${esc(x.user||'')}</code> · Giriş bilgisi: <code>${esc(x.creds||'yok')}</code></div>
+    <div>Ortam değişkenleri: ${x.env?.length?x.env.map(e=>`<code>${esc(e)}</code>`).join(' '):'yok'}</div>
+    ${tips.length?`<ul style="margin:6px 0 0 18px">${tips.map(t=>`<li>${t}</li>`).join('')}</ul>`:''}</div>`;
+}
 async function renderAiProv(){
   const box=$('#aiProv'); if(!box) return;
   let s; try{ s=await api('/api/ai/providers'); }catch(e){ box.innerHTML=`<small style="color:var(--bad)">${esc(e.message)}</small>`; return; }
   const p=s.provider, I=AIP_INFO[p]||{}, cf=(s.configured||{})[p]||{};
   if(p==='claude-cli'){
     box.innerHTML=`<p class="hint" style="margin:0 0 8px">${esc(I.hint)} ${s.claude_cli?'<span class="st ok">● kurulu</span>':'<span class="st off">kurulu değil</span> — Terminal\'de <code>npm install -g @anthropic-ai/claude-code</code>, sonra <code>claude</code> ile bir kez giriş yap.'}</p>
-      <div class="fld"><span>Model</span>${segc('iAiM',[['','Varsayılan'],['opus','Opus'],['sonnet','Sonnet'],['haiku','Haiku']],S.settings.ai?.model||'')}</div>`;
-    bindSeg('iAiM', v=>saveSettings({ai:{model:v}})); return; }
+      <div class="fld"><span>Model</span>${segc('iAiM',[['','Varsayılan'],['opus','Opus'],['sonnet','Sonnet'],['haiku','Haiku']],S.settings.ai?.model||'')}</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn sm" id="aiPing">Bağlantıyı dene</button><small id="aiPingR" style="color:var(--ink2)"></small></div><div id="aiDiag"></div>`;
+    bindSeg('iAiM', v=>saveSettings({ai:{model:v}}));
+    $('#aiPing').onclick=async()=>{ const r=$('#aiPingR'); r.textContent='deneniyor… (20 sn sürebilir)'; r.style.color='var(--ink2)';
+      try{ const x=await api('/api/ai/test',{provider:'claude-cli'}); r.textContent=x.ok?'✓ Claude Code çalışıyor':'✗ Çalışmadı'; r.style.color=x.ok?'var(--ok, #1f9d55)':'var(--bad)'; $('#aiDiag').innerHTML=claudeDiagHTML(x); }
+      catch(e){ r.textContent='✗ '+e.message; r.style.color='var(--bad)'; } };
+    return; }
   const hasKey=!!(s.keys||{})[p], model=s.model||'', fast=cf.fast||(p==='anthropic'?s.fast:'')||'';
   box.innerHTML=`<p class="hint" style="margin:0 0 8px">${esc(I.hint)}</p>
     ${p==='compat'?`<div class="fld"><span>Servis adresi</span><div class="pchips" style="margin-bottom:6px">${(s.presets||[]).map(x=>`<span class="pchip" data-pre="${esc(x.base_url)}">${esc(x.name)}</span>`).join('')}</div>
@@ -2723,7 +2752,8 @@ async function renderIntegrations(){
       ${!cap('iterm')?'<p class="hint">Terminal Daypad\'in içinde (altta) açılır.</p>':`      <div class="fld"><span>Terminal düğmesi, “Burada terminal”, ${esc(S.settings.assistant.name)}'nin “Terminale gönder”i ve komutların nerede açılsın?</span>${segc('iTermMode',[['embedded','Yerleşik (altta)'],['iterm','iTerm']],S.settings.terminal?.mode||'embedded')}</div>
       <small style="color:var(--ink2);line-height:1.5;display:block">Yerleşik terminal iTerm profilinin yazı tipini ve renklerini kullanır${S.itheme?` (<b>${esc(S.itheme.font)} ${S.itheme.size}</b>)`:''}. iTerm modunda Daypad iTerm'i yönetir: yeni sekme açar, klasöre gider, komutu yapıştırır — ilk seferde macOS “iTerm'i kontrol etme” izni sorar.</small>`}</section>
     <section class="scard"><h3>${ico('ext')} Web araması</h3><div class="fld"><span>Varsayılan arama motoru</span>${segc('iEng',L_.engines.filter(e=>['google','ddg'].includes(e.id)).map(e=>[e.id,e.name]).concat([['bing','Bing']]).filter(x=>L_.engines.some(e=>e.id===x[0])),S.settings.web?.engine||'google')}</div>
-      <div class="fld"><span>Hazır kısayollar</span><div class="pchips">${L_.engines.map(e=>`<span class="pchip" style="cursor:default"><code>${esc(e.kw)}</code> ${esc(e.name)}</span>`).join('')}</div></div></section>
+      <div class="fld"><span>Hazır kısayollar</span><small class="hint" style="display:block;margin-bottom:6px">Arama çubuğuna ya da asistana kısayolu ve aranacak şeyi yaz: ör. <code>yt lofi</code></small>
+        <div class="kwref">${L_.engines.map(e=>`<div><kbd>${esc(e.kw)}</kbd><span>${esc(e.name)}</span></div>`).join('')}</div></div></section>
     <section class="scard"><h3>${sparkle} Yapay zekâ</h3>
       ${toggle('iAiOn',`${esc(S.settings.assistant.name)} yapay zekâ kullansın`, ai.available?`${esc(ai.name||'Claude Code')} ile · araçlar kapalı: dosya okuyamaz, komut çalıştıramaz`:`${esc(ai.name||'Claude Code')}: ${esc(ai.reason||'kurulu değil')}`, ai.enabled)}
       <div class="fld"><span>Hangi yapay zekâ?</span>${segc('iAiP',[['claude-cli','Claude Code'],['anthropic','Anthropic API'],['openai','OpenAI'],['gemini','Gemini'],['compat','Diğer / yerel']],S.settings.ai?.provider||'claude-cli')}</div>

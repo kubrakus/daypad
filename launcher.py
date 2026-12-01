@@ -11,6 +11,7 @@ import os
 import shutil
 import sqlite3
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -221,6 +222,48 @@ def claude_bin():
                                                        str(Path.home() / ".local/bin/claude")) if os.path.exists(p)), None)
 
 
+def claude_diag():
+    """Claude Code neden calismiyor? Hangi claude, hangi surum, giris bilgisi nerede, ortamda token var mi.
+    Degerleri asla dondurmez; yalnizca var/yok ve yollar."""
+    out = {"bin": claude_bin(), "all": [], "version": "", "env": [], "creds": "", "user": os.environ.get("USERNAME") or os.environ.get("USER", "")}
+    try:
+        if os.name == "nt":
+            r = subprocess.run(["where", "claude"], capture_output=True, text=True, timeout=10, creationflags=0x08000000)
+            out["all"] = [x.strip() for x in r.stdout.splitlines() if x.strip()]
+        else:
+            r = subprocess.run(["which", "-a", "claude"], capture_output=True, text=True, timeout=10)
+            out["all"] = list(dict.fromkeys(x.strip() for x in r.stdout.splitlines() if x.strip()))
+    except Exception:
+        pass
+    if out["bin"]:
+        try:
+            r = subprocess.run([out["bin"], "--version"], capture_output=True, text=True, timeout=20)
+            out["version"] = (r.stdout or r.stderr).strip()[:60]
+        except Exception as e:
+            out["version"] = "calismadi: " + str(e)[:80]
+    # bu degiskenler varsa Claude Code /login yerine onlari kullanir (suresi dolmussa /login ise yaramaz)
+    out["env"] = [k for k in ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CONFIG_DIR",
+                              "ANTHROPIC_BASE_URL", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX") if os.environ.get(k)]
+    cfg = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    cf = cfg / ".credentials.json"
+    if cf.exists():
+        out["creds"] = f"{cf} ({time.strftime('%d.%m %H:%M', time.localtime(cf.stat().st_mtime))})"
+    elif sys.platform == "darwin":
+        out["creds"] = "Anahtar Zinciri"
+    return out
+
+
+def claude_test():
+    got, err = [], []
+    ai_stream("Yalnızca 'tamam' yaz.", [], force_cli=True, write=lambda m: got.append(m.get("x", "")) if m.get("t") == "d" else err.append(m.get("x", "")) if m.get("t") == "err" else None)
+    d = claude_diag()
+    if err and not got:
+        d["error"] = err[0]
+    else:
+        d["ok"], d["reply"] = True, "".join(got).strip()[:80]
+    return d
+
+
 def ai_status():
     import aiproviders as AP
     st = D.load_settings().get("ai", {})
@@ -235,7 +278,7 @@ def ai_status():
             "name": "Claude Code", "bin": b, "model": st.get("model", ""), "about": st.get("about", "")}
 
 
-def ai_stream(prompt, history, write):
+def ai_stream(prompt, history, write, force_cli=False):
     """Claude Code'u araclari kapali calistirir, metni parca parca write(dict) ile akitir."""
     st = D.load_settings()
     name, asst = st["profile"]["name"] or "kullanici", st["assistant"]["name"] or "Asistan"
@@ -251,7 +294,7 @@ def ai_stream(prompt, history, write):
         convo += f"{who}: {m.get('text', '')[:2000]}\n"
     full = D.redact(f"Onceki konusma:\n{convo}\nYeni mesaj: {prompt}" if convo else prompt)
     import aiproviders as AP
-    if AP.provider() != "claude-cli":
+    if AP.provider() != "claude-cli" and not force_cli:
         return AP.stream(system, full, write)
     b = claude_bin()
     if not b:

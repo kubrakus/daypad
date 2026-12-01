@@ -1293,6 +1293,8 @@ class H(BaseHTTPRequestHandler):
                     return self._json({"error": str(e)}, 400)
             if p == "/api/ai/test":
                 try:
+                    if (b.get("provider") or AP.provider()) == "claude-cli":
+                        return self._json(L.claude_test())
                     return self._json(AP.test(b.get("provider") or None))
                 except AP.AIError as e:
                     return self._json({"error": str(e)}, 400)
