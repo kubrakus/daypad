@@ -32,7 +32,13 @@ from pathlib import Path
 APP_DIR = Path(__file__).resolve().parent
 TEXTRACT = APP_DIR / "bin" / "textract"
 APP_NAME = "Daypad"
-_AS = Path.home() / "Library" / "Application Support"
+# Kullaniciya ozel veri klasoru: macOS ~/Library/Application Support, Windows %APPDATA%, Linux ~/.local/share
+if sys.platform == "darwin":
+    _AS = Path.home() / "Library" / "Application Support"
+elif sys.platform == "win32":
+    _AS = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+else:
+    _AS = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
 _env_data = os.environ.get("DAYPAD_DATA_DIR") or os.environ.get("DUZEN_DATA_DIR")
 # eski kurulumlar (Duzen adiyla) verilerini yerinde kullanmaya devam eder; yeni kurulumlar Daypad klasorunu kullanir
 DATA_DIR = Path(_env_data) if _env_data else ((_AS / "Duzen") if (_AS / "Duzen").exists() and not (_AS / "Daypad").exists() else _AS / "Daypad")

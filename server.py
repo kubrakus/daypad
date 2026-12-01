@@ -277,7 +277,7 @@ def thumbnail_bytes(path, size):
         try:
             with _thumb_sem:
                 subprocess.run(["qlmanage", "-t", "-s", str(size), "-o", td, path], capture_output=True, timeout=8)
-        except subprocess.TimeoutExpired:
+        except (subprocess.TimeoutExpired, OSError):  # Windows/Linux'ta qlmanage yok: onizleme yerine rozet
             return None
         produced = list(Path(td).glob("*.png"))
         return produced[0].read_bytes() if produced else None
@@ -301,7 +301,7 @@ def thumbnail(path, size):
         produced = list(tmpdir.glob("*.png"))
         if produced:
             produced[0].rename(out)
-    except subprocess.TimeoutExpired:
+    except (subprocess.TimeoutExpired, OSError):  # qlmanage yalnizca macOS'ta
         pass
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
@@ -967,9 +967,15 @@ class H(BaseHTTPRequestHandler):
                 with tempfile.NamedTemporaryFile(suffix=".img", delete=False) as tf:
                     tf.write(raw)
                 out = D.DATA_DIR / "avatar.png"
-                r = subprocess.run(["sips", "-s", "format", "png", "-Z", "256", tf.name, "--out", str(out)], capture_output=True)
+                if sys.platform == "darwin":
+                    r = subprocess.run(["sips", "-s", "format", "png", "-Z", "256", tf.name, "--out", str(out)], capture_output=True)
+                    ok_img = r.returncode == 0
+                else:  # sips yok: PNG/JPEG/WebP oldugu gibi saklanir, tarayici boyutlandirir
+                    ok_img = raw[:8].startswith((b"\x89PNG", b"\xff\xd8\xff", b"RIFF"))
+                    if ok_img:
+                        out.write_bytes(raw)
                 os.unlink(tf.name)
-                if r.returncode != 0:
+                if not ok_img:
                     return self._json({"error": "gorsel okunamadi"}, 400)
                 D.save_settings({"profile": {"avatar": "image"}})
                 return self._json({"ok": True})

@@ -1,0 +1,98 @@
+"""Windows duman testi (GitHub Actions'ta, gercek Windows makinesinde calisir).
+
+Gecici bir veri klasoruyla sunucuyu baslatir ve temel ozellikleri dener. Hata olursa cikis kodu 1.
+"""
+import json
+import os
+import sys
+import tempfile
+import threading
+import time
+import urllib.request
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, ROOT)
+TMP = tempfile.mkdtemp(prefix="daypad-test-")
+os.environ["DAYPAD_DATA_DIR"] = os.path.join(TMP, "data")
+os.environ["DUZEN_PORT"] = "47899"
+
+FAILS = []
+
+
+def check(cond, msg):
+    print(("OK   " if cond else "FAIL ") + msg, flush=True)
+    if not cond:
+        FAILS.append(msg)
+
+
+import duzen as D  # noqa: E402
+
+D.ROOT_DIR = __import__("pathlib").Path(TMP) / "Daypad"
+D.VAULT_IMG = D.ROOT_DIR / "Kasa.dpvault"
+import host as H  # noqa: E402
+import server as S  # noqa: E402
+
+check(H.NAME == "win", f"platform: {H.NAME}")
+check(H.CAPS["terminal"] and H.CAPS["vault"], f"yetenekler: {H.CAPS}")
+
+threading.Thread(target=S.main, daemon=True).start()
+for _ in range(100):
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:{S.PORT}/api/ping", timeout=1)
+        break
+    except urllib.error.HTTPError:
+        break
+    except Exception:
+        time.sleep(0.1)
+
+
+def api(path, body=None):
+    req = urllib.request.Request(f"http://127.0.0.1:{S.PORT}{path}", headers={"X-Duzen-Token": S.TOKEN, "Content-Type": "application/json"},
+                                 data=json.dumps(body).encode() if body is not None else None)
+    with urllib.request.urlopen(req, timeout=30) as r:
+        raw = r.read()
+        return json.loads(raw) if raw[:1] in (b"{", b"[") else raw
+
+
+html = urllib.request.urlopen(f"http://127.0.0.1:{S.PORT}/?token={S.TOKEN}", timeout=10).read()
+check(b"<html" in html and S.TOKEN.encode() in html, "arayuz sayfasi sunuluyor")
+check(api("/api/caps")["platform"] == "win", "/api/caps")
+st = api("/api/settings")
+check(st["addons"]["mail"] is False and st["addons"]["calendar"] is False, "Windows'ta Posta/Takvim varsayilan kapali")
+check(isinstance(api("/api/apps"), list), "kurulu uygulamalar listesi")
+
+# notlar (Daypad notlari)
+api("/api/note", {"text": "Windows notu\nmerhaba"})
+notes = api("/api/notes?force=1")
+items = notes if isinstance(notes, list) else notes.get("items", [])
+check(any(n["name"] == "Windows notu" for n in items), "not ekleme / listeleme")
+
+# kasa
+r = api("/api/vault/create", {"password": "test-sifre-123"})
+check(r.get("unlocked"), "kasa olusturuldu ve acildi")
+open(os.path.join(r["mount"], "gizli.txt"), "w").write("icerik")
+r = api("/api/vault/lock", {})
+check(not r.get("unlocked"), "kasa kilitlendi")
+r = api("/api/vault/unlock", {"password": "test-sifre-123"})
+check(r.get("unlocked") and open(os.path.join(r["mount"], "gizli.txt")).read() == "icerik", "kasa yeniden acildi, icerik yerinde")
+api("/api/vault/lock", {})
+
+# terminal (ConPTY + PowerShell)
+p = H.spawn_terminal(TMP, dict(os.environ), 100, 30)
+p.write(b"Write-Output ('DAYPAD_' + (40+2))\r\n")
+out, t = b"", time.time()
+while time.time() - t < 20 and b"DAYPAD_42" not in out:
+    d = p.read(0.5)
+    if d:
+        out += d
+check(b"DAYPAD_42" in out, "terminal: PowerShell komutu calisti")
+p.kill()
+
+# anahtar saklama (Kimlik Bilgisi Yoneticisi)
+H.secret_set("Daypad TEST", "acct", '{"k":"değer \\"tırnak\\""}')
+check(H.secret_get("Daypad TEST", "acct") == '{"k":"değer \\"tırnak\\""}', "Kimlik Bilgisi Yoneticisi: yaz/oku")
+H.secret_delete("Daypad TEST", "acct")
+check(not H.secret_exists("Daypad TEST", "acct"), "Kimlik Bilgisi Yoneticisi: sil")
+
+print(f"\n{len(FAILS)} hata" if FAILS else "\nTum testler gecti", flush=True)
+sys.exit(1 if FAILS else 0)

@@ -1,0 +1,5 @@
+# Windows paketi icin (macOS surumu ek paket kullanmaz)
+pywebview==5.3.2        # uygulama penceresi (Windows'un WebView2 motoru)
+pywinpty==2.0.14        # terminal (Windows ConPTY)
+cryptography==43.0.3    # kasa (AES-256-GCM)
+pyinstaller==6.11.1     # tek klasorluk uygulama paketi
