@@ -1338,6 +1338,10 @@ class H(BaseHTTPRequestHandler):
             if p == "/api/gmail/action":
                 G.thread_action(b["id"], b["act"], b.get("label"))
                 return self._json({"ok": True})
+            if p == "/api/gmail/rsvp":
+                return self._json(G.rsvp(str(b.get("id", "")), str(b.get("answer", ""))))
+            if p == "/api/mx/rsvp":
+                return self._json(X.rsvp(int(b.get("id", 0)), str(b.get("answer", ""))))
             if p == "/api/gmail/send":
                 return self._json(G.send(b, draft=bool(b.get("draft"))))
             if p == "/api/gmail/upload":

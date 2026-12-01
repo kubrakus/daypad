@@ -1417,7 +1417,24 @@
 "İndirilemedi": "Couldn't download",
 "Kur": "Install",
 "👻 — hayaleti çağır (⌃⇧B ya da hayalete çift tıkla)": "👻 — summon the ghost (⌃⇧B or double-click the ghost)",
-"Buuu! 👻 Bildirimleri artık ben getiriyorum": "Booo! 👻 I'm bringing your notifications now"
+"Buuu! 👻 Bildirimleri artık ben getiriyorum": "Booo! 👻 I'm bringing your notifications now",
+"Belki": "Maybe",
+"? Belki": "? Maybe",
+"Bu etkinlik geçti": "This event has passed",
+"Davete yanıt verilsin mi?": "Reply to the invitation?",
+"Düzenleyen": "Organizer",
+"Kabul edildi": "Accepted",
+"Reddedildi": "Declined",
+"Toplantı daveti": "Meeting invitation",
+"Yanıt gönderildi": "Reply sent",
+"adresine e-postayla gidecek. Google Takvim, Outlook ve Apple Takvim bunu katılım cevabın olarak işler.": "by email. Google Calendar, Outlook and Apple Calendar record it as your response.",
+"henüz yanıtlamadın": "not answered yet",
+"katılımcı": "guests",
+"tekrarlayan (yanıt tüm seriye gider)": "recurring (the reply covers the whole series)",
+"yanıtı": "reply goes to",
+"yanıtın": "your reply",
+"✓ Katılıyorum": "✓ Yes",
+"✕ Katılmıyorum": "✕ No"
 },
 "patterns": [
 [
@@ -2187,6 +2204,18 @@
 [
 "(MLX, {0} GB) Hugging Face'ten indirilip oMLX'in model klasörüne konacak. Bittiğinde asistan bu modeli kullanır.",
 "(MLX, {0} GB) will be downloaded from Hugging Face into oMLX's model folder. When it's done, the assistant uses this model."
+],
+[
+"Bu etkinlik geçti{0}",
+"This event has passed{0}"
+],
+[
+"Düzenleyen: {0}{1}{2}",
+"Organizer: {0}{1}{2}"
+],
+[
+"· {0} katılımcı",
+"· {0} guests"
 ]
 ]
 }

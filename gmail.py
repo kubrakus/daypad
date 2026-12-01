@@ -276,6 +276,11 @@ def _walk(part, out, msg_id):
     if fn and body.get("attachmentId"):
         out["attachments"].append({"name": fn, "size": body.get("size", 0), "type": mt, "att": body["attachmentId"], "msg": msg_id,
                                    "cid": hdrs.get("content-id", "").strip("<>"), "inline": "inline" in hdrs.get("content-disposition", "")})
+    elif mt == "text/calendar" and out.get("ics") is None and "attachment" not in hdrs.get("content-disposition", ""):
+        if body.get("data"):
+            out["ics"] = _b64(body["data"]).decode("utf-8", "replace")
+        elif body.get("attachmentId"):
+            out["ics_att"] = body["attachmentId"]
     elif mt == "text/html" and body.get("data") and out["html"] is None:
         out["html"] = _b64(body["data"]).decode("utf-8", "replace")
     elif mt == "text/plain" and body.get("data") and out["text"] is None:
@@ -293,6 +298,7 @@ def get_thread(tid, mark_read=True):
         hd = m.get("payload", {}).get("headers", [])
         out = {"html": None, "text": None, "attachments": [], "inline_data": {}}
         _walk(m.get("payload", {}), out, m["id"])
+        invite_info = _invite(m["id"], out)
         # cid: gorselleri (kucukse) gom
         if out["html"]:
             budget = 3_000_000
@@ -314,7 +320,8 @@ def get_thread(tid, mark_read=True):
                      "labels": m.get("labelIds", []), "snippet": m.get("snippet", ""),
                      "html": out["html"] if out["html"] and len(out["html"]) < 2_500_000 else None,
                      "text": (out["text"] or "")[:400_000] or None,
-                     "attachments": [a for a in out["attachments"] if not (a["cid"] and a["cid"] in out["inline_data"])]})
+                     "attachments": [a for a in out["attachments"] if not (a["cid"] and a["cid"] in out["inline_data"])],
+                     "invite": invite_info})
     unread = any("UNREAD" in m["labels"] for m in msgs)
     if mark_read and unread:
         try:
@@ -322,6 +329,50 @@ def get_thread(tid, mark_read=True):
         except Exception:
             pass
     return {"id": tid, "messages": msgs, "subject": msgs[0]["subject"] if msgs else "", "me": _state.get("email")}
+
+
+def _ics_of(msg_id, out):
+    if out.get("ics") is None and out.get("ics_att"):
+        try:
+            out["ics"] = attachment_bytes(msg_id, out["ics_att"]).decode("utf-8", "replace")
+        except Exception:
+            out["ics"] = None
+    return out.get("ics")
+
+
+def _invite(msg_id, out):
+    ics = _ics_of(msg_id, out)
+    if not ics:
+        return None
+    try:
+        import invite
+        return invite.for_me(ics, [_state.get("email") or ""])
+    except Exception:
+        return None
+
+
+def rsvp(msg_id, answer):
+    """Davete katilim yaniti: duzenleyene text/calendar; method=REPLY parcali e-posta. Arayuz once onay alir."""
+    import invite
+    m = call("GET", f"/messages/{msg_id}", {"format": "full"})
+    out = {"html": None, "text": None, "attachments": [], "inline_data": {}}
+    _walk(m.get("payload", {}), out, msg_id)
+    ics = _ics_of(msg_id, out)
+    me = _state.get("email") or (_kc_get() or {}).get("email") or ""
+    info = invite.for_me(ics, [me]) if ics else None
+    if not info:
+        raise ValueError("Bu e-postada yanıtlanabilir bir davet yok")
+    text, ev = invite.reply(ics, info["attendee"] or me, answer)
+    lang = (D.load_settings().get("lang") or "tr")[:2]
+    msg = EmailMessage()
+    msg["From"], msg["To"] = me, ev["organizer"]
+    msg["Subject"] = invite.subject(answer, ev, lang)
+    msg["Message-ID"] = make_msgid(domain=(me or "daypad.local").split("@")[-1])
+    msg.set_content(invite.body(answer, "", lang))
+    msg.add_alternative(text, subtype="calendar", params={"method": "REPLY"})
+    msg.add_attachment(text.encode("utf-8"), maintype="application", subtype="ics", filename="invite.ics")
+    call("POST", "/messages/send", body={"raw": base64.urlsafe_b64encode(msg.as_bytes()).decode(), "threadId": m.get("threadId")})
+    return {"ok": True, "to": ev["organizer"], "answer": answer}
 
 
 def attachment_bytes(msg_id, att_id):

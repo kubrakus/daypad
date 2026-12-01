@@ -211,6 +211,18 @@ check(isinstance(ON.available(), bool), f"OneNote kontrolu hatasiz (kurulu: {ON.
 api("/api/notes/config", {"provider": "daypad"})
 L = api("/api/localai")
 check(isinstance(L.get("running"), list) and L.get("ram_gb", 0) > 0, f"yerel yapay zeka durumu ({L.get('ram_gb')} GB, kurulum: {L.get('installer') or 'yok'})")
+check(L.get("omlx", {}).get("supported") is False, "oMLX Windows'ta gizli (yalnizca Apple Silicon Mac)")
+# Takvim daveti: oku + katilim yaniti (METHOD:REPLY) uret
+import invite as INV  # noqa: E402
+ICS = ("BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nBEGIN:VTIMEZONE\r\nTZID:Europe/Istanbul\r\nEND:VTIMEZONE\r\nBEGIN:VEVENT\r\n"
+       "DTSTART;TZID=Europe/Istanbul:20300107T153000\r\nDTEND;TZID=Europe/Istanbul:20300107T160000\r\n"
+       "ORGANIZER;CN=Ali Veli:mailto:ali@example.com\r\nUID:abc123@example.com\r\nSEQUENCE:2\r\nSUMMARY:Deneme toplantısı\r\n"
+       "ATTENDEE;CUTYPE=INDIVIDUAL;PARTSTAT=NEEDS-ACTION;RSVP=\r\n TRUE;CN=Ben:mailto:ben@example.com\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
+iv = INV.for_me(ICS, ["BEN@example.com"])
+check(iv and iv["partstat"] == "NEEDS-ACTION" and iv["organizer"] == "ali@example.com", "davet okundu (katilim durumu, duzenleyen)")
+rp, _ = INV.reply(ICS, "ben@example.com", "accept", "Ben")
+check("METHOD:REPLY" in rp and "UID:abc123@example.com" in rp and "SEQUENCE:2" in rp and "PARTSTAT=ACCEPTED" in rp
+      and "TZID:Europe/Istanbul" in rp and "NEEDS-ACTION" not in rp, "davet yaniti (METHOD:REPLY) dogru uretildi")
 c1, c2 = D.db(), D.db()
 c1.execute("BEGIN IMMEDIATE"); c1.execute("INSERT OR REPLACE INTO opens VALUES('x',1,1)")
 check(c2.execute("SELECT count(*) FROM files").fetchone() is not None, "indeks yazilirken okuma kilitlenmiyor (WAL)")

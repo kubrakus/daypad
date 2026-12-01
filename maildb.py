@@ -312,6 +312,13 @@ def _parts(msg, rid, path):
             except Exception:
                 out["text"] = (part.get_payload(decode=True) or b"").decode("utf-8", "replace")
             return
+        if ct == "text/calendar" and out.get("ics") is None and "attachment" not in disp:  # davet (iTIP)
+            data = part.get_payload(decode=True) or b""
+            if not data:
+                f = ext_file(num)
+                data = f.read_bytes() if f and f.stat().st_size < 1_000_000 else b""
+            out["ics"] = data.decode(part.get_content_charset() or "utf-8", "replace") if data else None
+            return
         if fn or cid or ct.startswith(("image/", "application/")):
             data = part.get_payload(decode=True) or b""
             f = None
@@ -366,6 +373,8 @@ def get_thread(cid, label="INBOX", mark_read=True):
                         {BASE} LEFT JOIN message_global_data g ON g.ROWID=m.global_message_id
                         WHERE m.deleted=0 AND m.conversation_id=? {excl} ORDER BY m.date_received""", [int(cid)] + eps).fetchall()
     msgs, unread_ids = [], []
+    accs = accounts()
+    my_emails = [e for a in accs for e in a.get("emails") or []]
     for rid, subj, cm, ad, date, read, flg, mid, mbx in rows:
         rec = {0: [], 1: [], 2: []}
         for t, rc, ra in c.execute("SELECT r.type, a.comment, a.address FROM recipients r JOIN addresses a ON a.ROWID=r.address WHERE r.message=? ORDER BY r.type, r.position", (rid,)):
@@ -392,10 +401,10 @@ def get_thread(cid, label="INBOX", mark_read=True):
                      "snippet": snippet(rid), "html": html_ if html_ and len(html_) < 2_500_000 else None,
                      "text": (body["text"] or "")[:400_000] or None,
                      "attachments": [a for a in body["attachments"] if not (a["cid"] and a["cid"] in body["inline"] and html_ and a["cid"] in (body["html"] or ""))],
-                     "downloaded": bool(body["html"] or body["text"])})
+                     "downloaded": bool(body["html"] or body["text"]),
+                     "invite": _invite(body.get("ics"), my_emails)})
     if mark_read and unread_ids:
         threading.Thread(target=lambda: _act_ids(db(), unread_ids, "read", label), daemon=True).start()  # her thread kendi baglantisi
-    accs = accounts()
     return {"id": str(cid), "messages": msgs, "subject": msgs[0]["subject"] if msgs else "",
             "me": (accs[0]["emails"] or [""])[0] if accs else ""}
 
@@ -584,6 +593,10 @@ def send(b, draft=False, dry=False):
         if row:
             url = c.execute("SELECT url FROM mailboxes WHERE ROWID=?", (row[0],)).fetchone()[0]
             acc_name, box_name, orig = _acct_of(url), _mbname(url), str(rid)
+    if b.get("fromEmail"):  # davet yaniti: daveti alan adresten gitsin
+        for a in accs:
+            if b["fromEmail"].lower() in [e.lower() for e in a.get("emails") or []]:
+                me, acc_name = b["fromEmail"], acc_name if mode != "new" else a["name"]
     frm = f"{b.get('fromName')} <{me}>" if b.get("fromName") and me else me
     _js_as(SEND_AS, mode, b.get("subject", ""), body, "\n".join(lists["to"]), "\n".join(lists["cc"]), "\n".join(lists["bcc"]),
            frm, acc_name, box_name, orig, "\n".join(atts), "dry" if dry else ("draft" if draft else "send"))
@@ -605,6 +618,49 @@ def _js_as(script, *args, timeout=120):
             err = "Mail'i kontrol etme izni yok (Sistem Ayarları › Gizlilik › Otomasyon)"
         raise RuntimeError(err[-300:] or "Mail hatasi")
     return r.stdout.strip()
+
+
+# ---------------------------------------------------------------- takvim davetleri
+
+def _invite(ics, my_emails):
+    if not ics:
+        return None
+    try:
+        import invite
+        return invite.for_me(ics, my_emails)
+    except Exception:
+        return None
+
+
+def rsvp(rid, answer, dry=False):
+    """Davete katilim yaniti: duzenleyene METHOD:REPLY .ics ekli e-posta (Mail uzerinden). Arayuz once onay alir."""
+    import invite
+    from mailclient import upload
+    msg, path = _emlx(int(rid))
+    if not msg:
+        raise FileNotFoundError("e-posta bulunamadi")
+    ics = _parts(msg, int(rid), path).get("ics")
+    if not ics:
+        raise ValueError("Davet dosyası henüz inmemiş — Mail'de e-postayı bir kez açıp tekrar dene")
+    accs = accounts()
+    mine = [e for a in accs for e in a.get("emails") or []]
+    info = invite.for_me(ics, mine)
+    if not info:
+        raise ValueError("Bu e-postada yanıtlanabilir bir davet yok")
+    me = info["attendee"] or (mine[0] if mine else "")
+    name = next((a.get("full") for a in accs if me.lower() in [e.lower() for e in a.get("emails") or []]), "") or ""
+    text, ev = invite.reply(ics, me, answer, name)
+    import duzen as Dz
+    lang = (Dz.load_settings().get("lang") or "tr")[:2]
+    up = upload("invite.ics", base64.b64encode(text.encode("utf-8")).decode())
+    b = {"mode": "new", "to": [ev["organizer"]], "subject": invite.subject(answer, ev, lang), "body": invite.body(answer, name, lang),
+         "attachments": [up["path"]], "fromEmail": me}
+    if dry:
+        os.unlink(up["path"])
+        os.rmdir(os.path.dirname(up["path"]))
+        return {"ok": True, "dry": True, "to": ev["organizer"], "subject": b["subject"], "ics": text}
+    send(b)
+    return {"ok": True, "to": ev["organizer"], "answer": answer}
 
 
 # ---------------------------------------------------------------- ek + kisiler + ozet

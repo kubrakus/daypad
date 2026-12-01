@@ -814,6 +814,14 @@ input[type=checkbox]{accent-color:var(--acc);width:15px;height:15px;margin:0;fle
 .mmb iframe{width:100%;border:0;height:80px;background:#fff;border-radius:8px}
 .mimg{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:7px 10px;background:var(--warn-soft);color:var(--warn);border-radius:9px;font-size:12px;font-weight:550}
 .matts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.minv{border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:11px 13px;margin-bottom:10px;font-size:13px;display:flex;gap:11px}
+.minv .ic{font-size:22px;line-height:1}
+.minv .w{flex:1;min-width:0}
+.minv .t{font-weight:650;font-size:14px}
+.minv .d{color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.minv .a{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px}
+.minv .a .btn.on{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.minv .st{font-size:12px;color:var(--muted)}
 .matt{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface2);border-radius:9px;padding:4px 6px 4px 9px;font-size:12px}
 .matt small{color:var(--ink3)}
 .matt button{border:1px solid var(--line);background:var(--surface);border-radius:6px;font-size:11px;padding:1px 7px}
@@ -3313,7 +3321,7 @@ async function openThread(tid){
       <div class="mmh"><span class="av2" style="background:${colorOf(nameOf(m.from))}">${esc((nameOf(m.from)[0]||'?').toUpperCase())}</span>
         <div class="w"><b>${esc(nameOf(m.from))}</b> <span class="ad">&lt;${esc(addrOf(m.from))}&gt;</span><div class="to">kime: ${esc(m.to.split(',').map(nameOf).join(', '))}${m.cc?' · bilgi: '+esc(m.cc.split(',').map(nameOf).join(', ')):''}</div><div class="snip">${esc(m.snippet)}</div></div>
         <small>${new Date(m.date*1000).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div>
-      <div class="mmb"><div class="mimg" hidden></div><iframe sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" data-i="${i}"></iframe>
+      <div class="mmb">${m.invite?`<div class="minv" data-inv="${i}">${inviteHTML(m.invite)}</div>`:''}<div class="mimg" hidden></div><iframe sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" data-i="${i}"></iframe>
         ${m.attachments.length?`<div class="matts">${m.attachments.map((a,j)=>`<span class="matt">📎 ${esc(a.name)} <small>${human(a.size)}</small><button data-att="${i}:${j}" data-open="1">Aç</button><button data-att="${i}:${j}">İndir</button></span>`).join('')}</div>`:''}</div></div>`).join('')}
     <div class="mreply"><button class="btn" data-r="reply">↩ Yanıtla</button>${t.messages[last] && (t.messages[last].to+','+t.messages[last].cc).split(',').filter(x=>x.trim()).length>1?'<button class="btn" data-r="replyall">↩↩ Tümünü yanıtla</button>':''}<button class="btn" data-r="forward">↪ İlet</button></div></div>`;
   $$('#gmRead .mtool [data-a]').forEach(b=>b.onclick=()=>threadAct(tid, b.dataset.a==='star'?(th?.starred?'unstar':'star'):b.dataset.a));
@@ -3322,6 +3330,7 @@ async function openThread(tid){
   $$('#gmRead [data-att]').forEach(b=>b.onclick=async e=>{ e.stopPropagation(); const [i,j]=b.dataset.att.split(':').map(Number), m=t.messages[i], a=m.attachments[j];
     b.disabled=true; try{ const r=await api('/api/mx/attachment',{msg:a.msg, att:a.att, name:a.name, open:!!b.dataset.open}); toast(b.dataset.open?'Açılıyor…':'İndirildi: '+tilde(r.path)); }catch(err){ toast(err.message); } b.disabled=false; });
   $$('#gmRead [data-r]').forEach(b=>b.onclick=()=>openCompose({mode:b.dataset.r, thread:t}));
+  $$('#gmRead .minv').forEach(el=>inviteBind(el, t.messages[+el.dataset.inv]));
   $('#gmTr').onclick=async()=>{ const i=last, m=t.messages[i], el=$(`#gmRead .mmsg[data-i="${i}"]`); if(!el) return; el.classList.add('open'); renderMsgBody(i);
     let box=el.querySelector('.mtr'); if(box){ box.hidden=!box.hidden; return; }
     const txt=(m.text||htmlToText(m.html||'')).split(/\n(?:On .{5,160} wrote:|.{0,60}tarihinde .{0,120} (?:şunu )?yazdı:)/)[0].slice(0,8000);
@@ -3331,6 +3340,27 @@ async function openThread(tid){
   $('#gmSum').onclick=()=>{ const txt=t.messages.map(m=>`Kimden: ${m.from}\n${(m.text||htmlToText(m.html||'')).slice(0,3000)}`).join('\n---\n').slice(0,9000);
     asstToggle(true); A.msgs.push({w:'u',html:esc('Bu e-posta konuşmasını özetle: “'+(t.subject||'')+'”')}); renderMsgs();
     askAI(`Aşağıdaki e-posta konuşmasını Türkçe, 3-5 maddeyle özetle. Benden (${GM.st?.email||'kullanıcı'}) beklenen bir aksiyon varsa EN BAŞTA belirt.\nKonu: ${t.subject}\n\n${txt}`); };
+}
+/* --- takvim daveti: Daypad icinden katilim yaniti (duzenleyene standart takvim yaniti gider) --- */
+const RSVP = {accept:['✓ Katılıyorum','ACCEPTED','Kabul edildi'], tentative:['? Belki','TENTATIVE','Belki'], decline:['✕ Katılmıyorum','DECLINED','Reddedildi']};
+function invWhen(x){ if(!x) return ''; if(x.allday) return new Date(x.date+'T00:00').toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'long'});
+  if(!x.iso) return x.raw||''; const here=Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return new Date(x.iso).toLocaleString(LOC(),{weekday:'short',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+(x.tz&&x.tz!=='UTC'&&x.tz!==here?` (${x.tz})`:''); }
+function invPast(v){ const e=v.end||v.start; if(!e) return false; const s=e.iso||(e.date?e.date+'T23:59':''); return s? new Date(s).getTime()<Date.now() : false; }
+function inviteHTML(v){
+  const cur=Object.keys(RSVP).find(k=>RSVP[k][1]===v.partstat);
+  const end=v.end?.iso&&v.start?.iso&&v.end.iso.slice(0,10)===v.start.iso.slice(0,10)?' – '+new Date(v.end.iso).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'}):'';
+  return `<span class="ic">📅</span><div class="w"><div class="t">${esc(v.summary||'Toplantı daveti')}</div>
+    <div class="d">${esc(invWhen(v.start)+end)}${v.location?' · '+esc(v.location):''}</div>
+    <div class="d">Düzenleyen: ${esc(v.organizer_name||v.organizer)}${v.count>1?` · ${v.count} katılımcı`:''}${v.recurring?' · tekrarlayan (yanıt tüm seriye gider)':''}</div>
+    ${invPast(v)?`<div class="a"><span class="st">Bu etkinlik geçti${cur?' · yanıtın: '+RSVP[cur][2]:''}</span></div>`
+      :`<div class="a">${Object.keys(RSVP).map(k=>`<button class="btn sm ${k===cur?'on':''}" data-rsvp="${k}">${RSVP[k][0]}</button>`).join('')}<span class="st">${cur?'yanıtın: '+RSVP[cur][2]:'henüz yanıtlamadın'}</span></div>`}</div>`;
+}
+function inviteBind(el, m){
+  el.querySelectorAll('[data-rsvp]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const k=b.dataset.rsvp, v=m.invite;
+    modal('Davete yanıt verilsin mi?',`<p><b>“${esc(RSVP[k][2])}”</b> yanıtı <b>${esc(v.organizer_name||v.organizer)}</b> <small>(${esc(v.organizer)})</small> adresine e-postayla gidecek. Google Takvim, Outlook ve Apple Takvim bunu katılım cevabın olarak işler.</p><p class="hint">“${esc(v.summary||'')}”</p>`,
+      [['Vazgeç',''],['Gönder','pri',async()=>{ try{ await api('/api/mx/rsvp',{id:m.id, answer:k}); m.invite.partstat=RSVP[k][1]; el.innerHTML=inviteHTML(m.invite); inviteBind(el,m); toast('Yanıt gönderildi: '+RSVP[k][2]+' ✓'); }
+        catch(err){ toast('Gönderilemedi: '+err.message); } }]]); });
 }
 const htmlToText = h => String(h).replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|tr|li|h\d)>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\n{3,}/g,'\n\n').trim();
 function renderMsgBody(i){
