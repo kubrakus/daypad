@@ -8,6 +8,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 import urllib.request
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -151,6 +152,41 @@ except urllib.error.HTTPError as e:
     check(False, f"ana sayfa yuklenemedi: {e.read()[:300]!r}")
 check(S._under("C:\\Users\\a\\Belge.txt", "c:\\users\\A") and not S._under("C:\\Users\\ab", "C:\\Users\\a"),
       "yol kontrolu Windows ayiricisi ve buyuk/kucuk harfle dogru")
+
+# Arayuze giden yollar '/' bicimli: JS metninde \\b, \\U gibi kacislar olusmasin, klasorler arasinda gezilebilsin
+fwd = S.HOME.replace("\\", "/")
+check(('const HOME = "' + fwd + '"').encode() in urllib.request.urlopen(f"http://127.0.0.1:{S.PORT}/?token={S.TOKEN}", timeout=10).read(),
+      "arayuze ev klasoru '/' bicimiyle yerlestiriliyor")
+ls = api("/api/ls?" + urllib.parse.urlencode({"path": fwd}))
+check(ls.get("path", "").replace("\\", "/") == ls.get("path") and all("\\" not in e["path"] for e in ls.get("entries", [])),
+      "dosya listesi '/' bicimli yollar donduruyor")
+sub = next((e["path"] for e in ls.get("entries", []) if e.get("is_dir")), None)
+if sub:
+    check(api("/api/ls?" + urllib.parse.urlencode({"path": sub})).get("path") == sub, "alt klasore gezinme calisiyor")
+F = api("/api/folders")
+check(any(d["path"].upper().startswith("C:") for d in F["drives"]), f"diskler listeleniyor ({[d['label'] for d in F['drives']]})")
+check(F["root_lock"] == "vault", "kasa varken Daypad klasoru degistirilemiyor")
+try:
+    api("/api/folders", {"root": TMP.replace("\\", "/") + "/Baska"})
+    check(False, "kasa varken klasor degisikligi reddedilmeliydi")
+except urllib.error.HTTPError as e:
+    check(e.code in (400, 403, 500), "kasa varken klasor degisikligi reddedildi")
+ext = __import__("pathlib").Path(TMP) / "EkDisk"
+ext.mkdir(exist_ok=True)
+(ext / "dosya.txt").write_text("x")
+F = api("/api/folders", {"extra_roots": [str(ext).replace("\\", "/")]})
+check(len(F["extra_roots"]) == 1, "ek klasor izinlere eklendi")
+check(S.safe_path(str(ext / "dosya.txt")).lower().endswith("dosya.txt"), "izin verilen ek klasorde dosya acilabiliyor")
+api("/api/folders", {"extra_roots": []})
+try:
+    S.safe_path(str(ext / "dosya.txt"))
+    check(TMP.lower().startswith(S.HOME.lower()), "izin kaldirilinca ek klasor kapandi")
+except PermissionError:
+    check(True, "izin kaldirilinca ek klasor kapandi")
+c1, c2 = D.db(), D.db()
+c1.execute("BEGIN IMMEDIATE"); c1.execute("INSERT OR REPLACE INTO opens VALUES('x',1,1)")
+check(c2.execute("SELECT count(*) FROM files").fetchone() is not None, "indeks yazilirken okuma kilitlenmiyor (WAL)")
+c1.rollback()
 
 print(f"\n{len(FAILS)} hata" if FAILS else "\nTum testler gecti", flush=True)
 sys.exit(1 if FAILS else 0)

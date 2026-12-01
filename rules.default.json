@@ -3,7 +3,7 @@
   "dest_root": "~/Daypad",
   "sources": ["~/Desktop", "~/Downloads"],
   "recent_guard_hours": 2,
-  "ignore_names": ["^\\.ds_store$", "^\\.localized$", "\\.crdownload$", "\\.download$", "\\.part$"],
+  "ignore_names": ["^\\.ds_store$", "^\\.localized$", "^desktop\\.ini$", "^thumbs\\.db$", "\\.crdownload$", "\\.download$", "\\.part$"],
   "protected": [],
 
   "folders": {

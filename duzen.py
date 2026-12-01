@@ -49,7 +49,19 @@ LAST_SEARCH = DATA_DIR / "last-search.json"
 USER_RULES = DATA_DIR / "rules.json"
 DEFAULT_RULES = APP_DIR / "rules.default.json"
 SETTINGS_FILE = DATA_DIR / "settings.json"
-ROOT_DIR = (Path.home() / "Duzen") if (Path.home() / "Duzen").exists() and not (Path.home() / "Daypad").exists() else Path.home() / "Daypad"
+DEFAULT_ROOT = (Path.home() / "Duzen") if (Path.home() / "Duzen").exists() and not (Path.home() / "Daypad").exists() else Path.home() / "Daypad"
+
+
+def _cfg_root():
+    """Kullanicinin sihirbazda/ayarlarda sectigi Daypad klasoru (yoksa varsayilan ~/Daypad)."""
+    try:
+        r = (json.loads(SETTINGS_FILE.read_text(encoding="utf-8")).get("folders") or {}).get("root") or ""
+        return Path(r) if r and os.path.isabs(r) else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+ROOT_DIR = _cfg_root() or DEFAULT_ROOT
 VAULT_IMG = ROOT_DIR / ("Kasa.sparsebundle" if sys.platform == "darwin" else "Kasa.dpvault")
 VAULT_VOL = "DuzenKasa" if ROOT_DIR.name == "Duzen" else "DaypadKasa"
 VAULT_PREFIX = "@kasa/"
@@ -142,7 +154,26 @@ def dir_size(p):
 def load_rules():
     f = USER_RULES if USER_RULES.exists() else DEFAULT_RULES
     with open(f, encoding="utf-8") as fh:
-        return json.load(fh)
+        cfg = json.load(fh)
+    fo = load_settings().get("folders") or {}
+    if fo.get("root"):
+        cfg["dest_root"] = str(ROOT_DIR)
+    if fo.get("sources"):
+        cfg["sources"] = list(fo["sources"])
+    return cfg
+
+
+def set_root(p):
+    """Daypad klasorunu degistirir (dosya tasimaz; yeni klasor bos baslar)."""
+    global ROOT_DIR, VAULT_IMG, VAULT_VOL, _VAULT
+    ROOT_DIR = Path(p)
+    VAULT_IMG = ROOT_DIR / ("Kasa.sparsebundle" if sys.platform == "darwin" else "Kasa.dpvault")
+    VAULT_VOL = "DuzenKasa" if ROOT_DIR.name == "Duzen" else "DaypadKasa"
+    _VAULT = None
+
+
+def extra_roots():
+    return [Path(x) for x in (load_settings().get("folders") or {}).get("extra_roots") or [] if x and os.path.isabs(x)]
 
 
 # ---------------------------------------------------------------- ayarlar
@@ -165,6 +196,9 @@ ADDONS = ("slack", "music", "mail", "calendar")
 
 DEFAULT_SETTINGS = {
     "onboarded": False,
+    # root: Daypad klasoru (bos = ~/Daypad) · sources: Duzenle'nin baktigi klasorler (bos = kurallardaki)
+    # extra_roots: ev klasoru disinda arama/gezinme icin izin verilen diskler/klasorler
+    "folders": {"root": "", "sources": [], "extra_roots": []},
     "lang": "",  # bos: eski kurulum Turkce, yeni kurulumda sihirbaz sorar
     "profile": {"name": "", "avatar": "cat", "emoji": "🙂"},
     "assistant": {"name": "Asistan", "enabled": True, "chatty": True},
@@ -430,8 +464,8 @@ def build_plan():
             name = nfc(e)
             p = src_dir / e
             fn = fold(name)
-            if any(rx.search(fn) for rx in ignore):
-                continue
+            if fn in ("desktop.ini", "thumbs.db", ".ds_store") or any(rx.search(fn) for rx in ignore):
+                continue  # isletim sisteminin gizli dosyalari asla onerilmez
             is_dir = p.is_dir() and not p.is_symlink()
             ext = "" if is_dir and not name.endswith(".app") else os.path.splitext(name)[1].lstrip(".").lower()
             try:
@@ -716,9 +750,20 @@ def cmd_history(args):
 
 # ---------------------------------------------------------------- arama indeksi
 
-INDEX_ROOTS = ["~/" + ROOT_DIR.name, "~/Desktop", "~/Downloads", "~/Documents"]
+def index_roots():
+    """Aramaya giren yerler: Daypad klasoru, Masaustu/Indirilenler/Belgeler ve kullanicinin izin verdigi diskler."""
+    out, seen = [], set()
+    for r in [ROOT_DIR, expand("~/Desktop"), expand("~/Downloads"), expand("~/Documents")] + extra_roots():
+        k = os.path.normcase(str(r))
+        if k not in seen:
+            seen.add(k)
+            out.append(Path(r))
+    return out
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".terraform", ".cache",
-             "build", "dist", "target", ".next", ".idea", ".vscode", "Library", ".Trash", "vendor"}
+             "build", "dist", "target", ".next", ".idea", ".vscode", "Library", ".Trash", "vendor",
+             # bir diskin tamamina izin verilirse sistem klasorleri taranmaz
+             "Windows", "Program Files", "Program Files (x86)", "ProgramData", "AppData", "System Volume Information",
+             "System", "Applications", "private", "usr", "bin", "sbin", "etc", "var", "proc", "sys", "dev", "boot", "snap"}
 TEXT_EXTS = {"txt", "md", "csv", "tsv", "yml", "yaml", "json", "html", "htm", "xml", "py", "js", "ts",
              "go", "sh", "sql", "ini", "conf", "toml", "log", "scr", "lsp", "tf", "aspx", "rtf"}
 OOXML = {"docx": r"word/(document|header\d*|footer\d*)\.xml", "pptx": r"ppt/slides/slide\d+\.xml",
@@ -730,7 +775,13 @@ TAG_RE = re.compile(r"<[^>]+>")
 
 def db():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    c = sqlite3.connect(DB_FILE)
+    # timeout + WAL: arka planda indeks yazarken ana sayfa/arama okuyabilsin ("database is locked" olmasin)
+    c = sqlite3.connect(DB_FILE, timeout=30)
+    try:
+        c.execute("PRAGMA journal_mode=WAL")
+        c.execute("PRAGMA busy_timeout=30000")
+    except sqlite3.OperationalError:
+        pass
     c.executescript("""
       CREATE TABLE IF NOT EXISTS files(
         id INTEGER PRIMARY KEY, path TEXT UNIQUE, name TEXT, fname TEXT, fpath TEXT,
@@ -768,12 +819,14 @@ def plain_text(p, ext):
 
 
 def walk_roots():
-    for r in INDEX_ROOTS:
-        root = expand(r)
-        if not root.exists():
-            continue
+    done = []
+    for root in index_roots():
+        if not root.exists() or any(str(root).startswith(str(d) + os.sep) for d in done):
+            continue  # ayni agaci iki kez tarama
+        done.append(root)
         for dirpath, dirnames, filenames in os.walk(root):
-            dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".") and not d.endswith((".app", ".sparsebundle"))]
+            dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith((".", "$"))
+                           and not d.endswith((".app", ".sparsebundle", ".dpvault"))]
             for d in dirnames:
                 yield Path(dirpath) / d, True
             for f in filenames:
@@ -1142,7 +1195,9 @@ def favs(c, n_notes=5, n_files=5):
     hidden = set(st["privacy"].get("hidden_recent") or [])
     for r in c.execute("SELECT path,name,is_dir,size,mtime FROM files WHERE ext<>'note' AND is_dir=0 ORDER BY mtime DESC LIMIT 300"):
         rel = tilde(r[0])
-        if r[0] in pinned or rel.count("/") > (4 if rel.startswith("~/" + ROOT_DIR.name) else 2):
+        rs = str(ROOT_DIR)
+        deep = r[0][len(rs):].count(os.sep) > 3 if r[0].startswith(rs + os.sep) else rel.count("/") > 2
+        if r[0] in pinned or deep:
             continue
         if r[0] in hidden or private_path(r[0], cfg, st):
             continue

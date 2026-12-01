@@ -88,6 +88,37 @@ def _under(rp, root):
     return a == b or a.startswith(b.rstrip("\\/") + os.sep)
 
 
+# ---- arayuz <-> sunucu yol bicimi: arayuz her yerde '/' gorur (Windows'ta C:/...), sunucu yerel bicimi kullanir
+WIN = os.name == "nt"
+_DRV = re.compile(r"^[A-Za-z]:[\\/]")
+
+
+def _paths(o, out=True):
+    if not WIN:
+        return o
+    if isinstance(o, os.PathLike):
+        o = os.fspath(o)
+    if isinstance(o, str):
+        if len(o) < 4096 and "\n" not in o and _DRV.match(o):
+            return o.replace("\\", "/") if out else o.replace("/", "\\")
+        return o
+    if isinstance(o, dict):
+        return {_paths(k, out): _paths(v, out) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_paths(v, out) for v in o]
+    return o
+
+
+def _js(s):
+    """HTML icindeki bir JS metnine guvenle yerlestir (Windows yollarindaki \\b, \\U kacis olmasin)."""
+    return json.dumps(_paths(str(s)), ensure_ascii=False)[1:-1]
+
+
+def allowed_roots():
+    """Ev klasoru disinda izin verilen yerler: sistemin bildirdigi kullanici klasorleri, Daypad klasoru, secilen diskler."""
+    return [os.path.realpath(str(d)) for d in list(D.user_dirs().values()) + [D.ROOT_DIR] + D.extra_roots()]
+
+
 def in_vault(rp):
     m = VAULT["mount"]
     return bool(m) and _under(rp, m)
@@ -106,13 +137,71 @@ def safe_path(p):
     if rp.startswith("/Volumes/"):
         raise PermissionError("kasa kilitli")
     # ev dizini + isletim sisteminin bildirdigi Masaustu/Indirilenler/Belgeler (baska diske tasinmis olabilir)
-    if any(_under(rp, os.path.realpath(d)) for d in D.user_dirs().values()):
+    if any(_under(rp, d) for d in allowed_roots()):
+        if _under(rp, os.path.join(HOME, "Library")):
+            raise PermissionError("Library erisime kapali")
         return rp
     if not _under(rp, HOME):
         raise PermissionError("ev dizini disi")
     if _under(rp, os.path.join(HOME, "Library")) or _under(rp, os.path.join(HOME, "AppData")):
         raise PermissionError("Library erisime kapali")
     return rp
+
+
+# ---------------------------------------------------------------- klasorler (Daypad klasoru, Duzenle kaynaklari, diskler)
+
+def _root_lock():
+    """Daypad klasoru degistirilebilir mi? Kasa eski klasordeyse hayir (kasa tasinmaz, silinmez)."""
+    return "vault" if D.VAULT_IMG.exists() else ""
+
+
+def folders_info():
+    st = D.load_settings().get("folders") or {}
+    cfg = D.load_rules()
+    ud = D.user_dirs()
+    try:
+        used = any(x.name not in ("Notlar",) for x in os.scandir(D.ROOT_DIR))
+    except OSError:
+        used = False
+    return {"root": str(D.ROOT_DIR), "root_default": str(D.DEFAULT_ROOT), "root_lock": _root_lock(), "root_used": used,
+            "sources": [str(D.expand(s)) for s in cfg.get("sources", [])],
+            "source_choices": [{"key": k, "path": str(v)} for k, v in ud.items()],
+            "extra_roots": [str(x) for x in D.extra_roots()], "drives": HOST.drives(), "home": HOME}
+
+
+def folders_save(b):
+    cur = D.load_settings().get("folders") or {}
+    new = dict(cur)
+    if "root" in b:
+        r = str(b.get("root") or "").strip()
+        if r and os.path.normcase(os.path.realpath(r)) != os.path.normcase(os.path.realpath(str(D.ROOT_DIR))):
+            if _root_lock():
+                raise PermissionError("Kasa şu anki Daypad klasöründe; klasör değiştirilemez")
+            p = Path(r)
+            if not p.is_absolute() or not p.parent.exists():
+                raise ValueError("Geçerli bir klasör seç")
+            if p.name.lower() not in ("daypad", "duzen") and p.exists() and any(p.iterdir()):
+                p = p / "Daypad"  # dolu bir klasor secildiyse icine Daypad klasoru acilir (mevcut dosyalara dokunulmaz)
+            p.mkdir(parents=True, exist_ok=True)
+            new["root"] = str(p)
+            D.set_root(p)
+    if "sources" in b:
+        srcs = []
+        for s in b.get("sources") or []:
+            p = D.expand(s)
+            if p.is_dir() and str(p) not in srcs:
+                srcs.append(D.tilde(str(p)) if D.tilde(str(p)).startswith("~") else str(p))
+        new["sources"] = srcs
+    if "extra_roots" in b:
+        ex = []
+        for s in b.get("extra_roots") or []:
+            p = Path(str(s))
+            if p.is_absolute() and p.is_dir() and str(p) not in ex:
+                ex.append(str(p))
+        new["extra_roots"] = ex
+    D.save_settings({"folders": new})
+    reindex_bg()
+    return folders_info()
 
 
 # ---------------------------------------------------------------- kasa
@@ -617,7 +706,7 @@ class H(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def _json(self, obj, code=200):
-        self._send(code, json.dumps(obj, ensure_ascii=False, default=str))
+        self._send(code, json.dumps(_paths(obj), ensure_ascii=False, default=str))
 
     def _file(self, path, ctype=None):
         ctype = ctype or mimetypes.guess_type(path)[0] or "application/octet-stream"
@@ -652,12 +741,12 @@ class H(BaseHTTPRequestHandler):
 
     def _body(self):
         n = int(self.headers.get("Content-Length") or 0)
-        return json.loads(self.rfile.read(n) or b"{}") if n else {}
+        return _paths(json.loads(self.rfile.read(n) or b"{}"), out=False) if n else {}
 
     # --- GET
     def do_GET(self):
         u = urlparse(self.path)
-        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        q = _paths({k: v[0] for k, v in parse_qs(u.query).items()}, out=False)
         p = u.path
         try:
             if p.startswith("/i18n/"):  # dil sozlukleri (gizli bilgi icermez)
@@ -690,7 +779,7 @@ class H(BaseHTTPRequestHandler):
             if not self._guard():
                 return
             if p in ("/", "/index.html"):
-                html = (UI_DIR / "app.html").read_text(encoding="utf-8").replace("__TOKEN__", TOKEN).replace("__HOME__", HOME).replace("__ROOT__", str(D.ROOT_DIR)).replace("__DATA__", D.tilde(str(D.DATA_DIR)))
+                html = (UI_DIR / "app.html").read_text(encoding="utf-8").replace("__TOKEN__", TOKEN).replace("__HOME__", _js(HOME)).replace("__ROOT__", _js(D.ROOT_DIR)).replace("__DATA__", _js(D.tilde(str(D.DATA_DIR)))).replace("__VAULT__", _js(D.tilde(str(D.VAULT_IMG)))).replace("__UDIRS__", _js(json.dumps(_paths({k: str(v) for k, v in D.user_dirs().items()}))))
                 return self._send(200, html, "text/html; charset=utf-8",
                                   {"Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; "
                                    "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
@@ -710,6 +799,8 @@ class H(BaseHTTPRequestHandler):
                 return self._json(res)
             if p == "/api/settings":
                 return self._json(D.load_settings())
+            if p == "/api/folders":
+                return self._json(folders_info())
             if p == "/api/avatar":
                 f = D.DATA_DIR / "avatar.png"
                 return self._file(str(f), "image/png") if f.exists() else self._send(404)
@@ -959,8 +1050,14 @@ class H(BaseHTTPRequestHandler):
             if p == "/api/index":
                 reindex_bg()
                 return self._json({"started": True})
+            if p == "/api/folders":
+                return self._json(folders_save(b))
+            if p == "/api/pickfolder":
+                got = HOST.pick_folder(str(b.get("title") or "Klasör seç")[:80])
+                return self._json({"path": got})
             if p == "/api/settings":
                 b = dict(b)
+                b.pop("folders", None)  # klasor ayarlari yalnizca /api/folders uzerinden (dogrulamali)
                 confirmed = b.pop("_confirm", False)
                 tm = b["terminal"].get("mode") if isinstance(b.get("terminal"), dict) else None
                 if tm == "iterm" and not confirmed:

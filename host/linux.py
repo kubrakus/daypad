@@ -114,6 +114,27 @@ def user_full_name():
         return ""
 
 
+def drives():
+    out = []
+    user = os.environ.get("USER", "")
+    for base in (f"/media/{user}", f"/run/media/{user}", "/mnt"):
+        try:
+            out += [{"path": e.path, "label": e.name} for e in os.scandir(base) if e.is_dir()]
+        except OSError:
+            pass
+    return out
+
+
+def pick_folder(title="Klasör seç"):
+    for cmd in (["zenity", "--file-selection", "--directory", "--title", title], ["kdialog", "--getexistingdirectory", str(Path.home())]):
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+            return r.stdout.strip() or None if r.returncode == 0 else None
+        except FileNotFoundError:
+            continue
+    return None
+
+
 def user_dirs():
     """XDG kullanici klasorleri (~/.config/user-dirs.dirs): dili Turkce olan masaustunde 'Masaüstü' vb. olabilir."""
     h = Path.home()

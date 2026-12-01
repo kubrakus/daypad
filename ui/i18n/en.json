@@ -1227,7 +1227,74 @@
 "Yeniden Kasa'ya gidecek": "Will go to the Vault again",
 "Artık Kasa'ya gitmeyecek": "Will no longer go to the Vault",
 "Daha önce eklediğin uygulamalar": "Apps you added earlier",
-"kurulu tüm uygulamalar zaten aramada çıkar; bunları kaldırabilirsin": "all installed apps already show up in search; you can remove these"
+"kurulu tüm uygulamalar zaten aramada çıkar; bunları kaldırabilirsin": "all installed apps already show up in search; you can remove these",
+"+ Klasör ekle…": "+ Add folder…",
+"30 gün boyunca Daypad › Notlar › 🗑 Son silinenler'den ya da Notlar uygulamasından geri alabilirsin.": "You can restore it for 30 days from Daypad › Notes › 🗑 Recently deleted or from the Notes app.",
+"Arama ve gezinme için erişebileceği yerler": "Places it can search and browse",
+"Ayarlar › Eklentiler › Takvim'den Google Takvim ya da Outlook'un gizli takvim adresini (.ics) ekle.": "Add the secret calendar address (.ics) of Google Calendar or Outlook in Settings › Add-ons › Calendar.",
+"Belgeler": "Documents",
+"Claude Code bulunamadı. Kurulum": "Claude Code not found. Install",
+"Claude Code oturumunun süresi dolmuş ya da giriş yapılmamış.": "Your Claude Code session has expired or you are not signed in.",
+"Daypad bu klasörde de arasın": "Let Daypad search this folder too",
+"Daypad dosyalarını nerede tutsun, nerelere baksın? Tümünü sonra Ayarlar › Klasörler'den değiştirebilirsin.": "Where should Daypad keep your files and where should it look? You can change all of this later in Settings › Folders.",
+"Daypad klasörü": "Daypad folder",
+"Daypad klasörü için bir yer seç": "Choose a location for the Daypad folder",
+"Daypad klasörü — düzenlenen dosyalar, notlar ve kasa burada durur": "Daypad folder — organized files, notes and the vault live here",
+"Daypad notları": "Daypad notes",
+"Daypad › Notlar › 🗑 Son silinenler'den istediğin zaman geri alabilirsin.": "You can restore it anytime from Daypad › Notes › 🗑 Recently deleted.",
+"Daypad, bilgisayardaki klasik Outlook uygulamasının gelen kutusunu gösterir. “Yeni Outlook” bunu desteklemiyor.": "Daypad shows the inbox of the classic Outlook app on this computer. “New Outlook” doesn't support this.",
+"Değiştirirsen bu klasördeki dosyalar taşınmaz, yerinde kalır.": "If you change it, files in this folder are not moved; they stay where they are.",
+"Değiştir…": "Change…",
+"Düzenle bu klasöre de baksın": "Let Organize look at this folder too",
+"Düzenle'nin bakacağı klasörler": "Folders Organize looks at",
+"En az bir klasör seçili kalmalı": "At least one folder must stay selected",
+"Ev klasörün": "Your home folder",
+"Gizli takvim adresi (.ics)": "Secret calendar address (.ics)",
+"Gmail hesabındaki notlar çöp kutusu olmadığı için silinmez.": "Notes in the Gmail account aren't deleted because it has no trash.",
+"Google Takvim: Ayarlar › takvimin › “iCal biçiminde gizli adres”. Outlook: Ayarlar › Takvim › Paylaşılan takvimler › Takvim yayımla › ICS. Adres parola gibidir; Daypad onu Kimlik Bilgisi Yöneticisi'nde saklar.": "Google Calendar: Settings › your calendar › “Secret address in iCal format”. Outlook: Settings › Calendar › Shared calendars › Publish a calendar › ICS. The address is like a password; Daypad keeps it in Credential Manager.",
+"Henüz abonelik yok.": "No subscriptions yet.",
+"Karalama defteri açık 📝 Yazdıkların otomatik kaydedilir; “→ Notlar” ile Notlar'a gönderirsin (⌃N).": "Scratchpad is open 📝 What you write is saved automatically; send it to Notes with “→ Notes” (⌃N).",
+"Kasa bu klasörde olduğu için yeri değiştirilemez.": "The vault is in this folder, so its location can't be changed.",
+"Klasik Outlook bulunamadı.": "Classic Outlook not found.",
+"Klasör seçme penceresi açılıyor…": "Opening the folder picker…",
+"Klasörler": "Folders",
+"Klasörler 📁": "Folders 📁",
+"Masaüstü": "Desktop",
+"Masaüstünü aç": "Open Desktop",
+"Notlar'a yeni not olarak kaydet": "Save to Notes as a new note",
+"Outlook gelen kutun üst çubukta ve ana sayfada": "Your Outlook inbox in the top bar and on the home page",
+"Outlook gelen kutun üst çubukta ve ana sayfada; mesaja tıklayınca Outlook'ta açılır": "Your Outlook inbox in the top bar and on the home page; clicking a message opens it in Outlook",
+"Outlook'ta açılıyor…": "Opening in Outlook…",
+"Posta (Outlook)": "Mail (Outlook)",
+"Seçmediğin disklere Daypad hiç bakmaz. Bir diskin tamamını seçsen de sistem klasörleri (Windows, Program Files, AppData…) taranmaz.": "Daypad never looks at drives you don't select. Even if you select a whole drive, system folders (Windows, Program Files, AppData…) are not scanned.",
+"Silinen notlar burada durur; istediğin zaman geri alabilirsin. Daypad bunları kendiliğinden silmez.": "Deleted notes stay here; you can restore them anytime. Daypad never deletes them on its own.",
+"Slack'in Windows'a gönderdiği bildirimleri üst çubukta gösterir": "Shows the notifications Slack sends to Windows in the top bar",
+"Takvim abonelikleri": "Calendar subscriptions",
+"Takvim aboneliği (.ics) ile toplantıların; adresi sonra Ayarlar › Eklentiler'den eklersin": "Your meetings via a calendar subscription (.ics); add the address later in Settings › Add-ons",
+"Takvim aboneliği ekle.": "Add a calendar subscription.",
+"Takvim aboneliğindeki (.ics) toplantıların, ajanda ve “sıradaki toplantı”": "Meetings from your calendar subscription (.ics), agenda and “next meeting”",
+"Takvim eklendi 📅": "Calendar added 📅",
+"Terminal Daypad'in içinde (altta) açılır.": "The terminal opens inside Daypad (at the bottom).",
+"Terminali aç": "Open terminal",
+"Uygulama olmadan da Finder'da": "Even without the app, in Finder",
+"dil dosyası yüklenemedi": "language file couldn't be loaded",
+"dk dokunulmazsa kendiliğinden kilitlenir.": "min without use, it locks itself.",
+"gizli alt klasör": "hidden subfolders",
+"ile yeniden giriş yap, sonra tekrar sor.": "to sign in again, then ask again.",
+"ya da Bağlantılar › Yapay zekâ'dan başka bir sağlayıcı seç.": "or choose another provider in Connections › AI.",
+"yazıp açılan ekranda": "and in the screen that opens, use",
+"yükleniyor…": "loading…",
+"Örneğin büyük dosyalar için başka bir disk (D:) seçebilirsin.": "For example, you can choose another drive (D:) for large files.",
+"İndirilenler": "Downloads",
+"İndirilenleri aç": "Open Downloads",
+"Şu an çalan (Spotify, tarayıcı, medya oynatıcı) için üst çubukta mini çalar": "Mini player in the top bar for what's playing (Spotify, browser, media player)",
+"💻 Terminal": "💻 Terminal",
+"sonraki şarkı": "next song",
+"toplam boyut": "total size",
+"yerinde kalacak": "will stay",
+"silinecek — asla": "will be deleted — never",
+"✨ Asistana sor": "✨ Ask the assistant",
+"Asistana sor": "Ask the assistant"
 },
 "patterns": [
 [
@@ -1949,6 +2016,26 @@
 [
 "+{0} gizli alt klasör",
 "+{0} hidden subfolders"
+],
+[
+"Açıkken {0} dk dokunulmazsa kendiliğinden kilitlenir. {1}",
+"When open, it locks itself after {0} min without use. {1}"
+],
+[
+"{0} +{1} gizli alt klasör",
+"{0} +{1} hidden subfolders"
+],
+[
+"{0} Gmail hesabındaki notlar çöp kutusu olmadığı için silinmez.",
+"{0} Notes in the Gmail account aren't deleted because it has no trash."
+],
+[
+"{0} Klasörler",
+"{0} Folders"
+],
+[
+"{0} Terminal",
+"{0} Terminal"
 ]
 ]
 }

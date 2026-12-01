@@ -221,6 +221,38 @@ def _known_folder(guid):
         ctypes.windll.ole32.CoTaskMemFree(out)
 
 
+def drives():
+    """Bu bilgisayardaki diskler (sabit + cikarilabilir): [{path:'D:\\', label:'Veri (D:)', system:bool}]"""
+    out = []
+    try:
+        mask = ctypes.windll.kernel32.GetLogicalDrives()
+        sysd = os.environ.get("SystemDrive", "C:").upper()
+        for i in range(26):
+            if not mask & (1 << i):
+                continue
+            root = f"{chr(65 + i)}:\\"
+            if ctypes.windll.kernel32.GetDriveTypeW(root) not in (2, 3):  # 2 cikarilabilir, 3 sabit
+                continue
+            name = ctypes.create_unicode_buffer(261)
+            ctypes.windll.kernel32.GetVolumeInformationW(root, name, 261, None, None, None, None, 0)
+            out.append({"path": root, "label": f"{name.value or 'Yerel Disk'} ({root[:2]})", "system": root[:2].upper() == sysd})
+    except Exception:
+        pass
+    return out
+
+
+def pick_folder(title="Klasör seç"):
+    """Windows'un klasor secme penceresi (en ustte acilir)."""
+    t = title.replace("'", "''")
+    ps = ("Add-Type -AssemblyName System.Windows.Forms; $f=New-Object System.Windows.Forms.Form -Property @{TopMost=$true};"
+          f"$d=New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description='{t}'; $d.ShowNewFolderButton=$true;"
+          "if($d.ShowDialog($f) -eq 'OK'){[Console]::OutputEncoding=[Text.Encoding]::UTF8; $d.SelectedPath}")
+    r = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps], capture_output=True, timeout=600,
+                       creationflags=0x08000000)
+    p = r.stdout.decode("utf-8", "replace").strip()
+    return p or None
+
+
 def user_dirs():
     """Masaustu / Indirilenler / Belgeler'in gercek yerleri (orn. C:\\Users\\x\\OneDrive\\Masaüstü)."""
     global _DIRS

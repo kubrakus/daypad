@@ -129,6 +129,26 @@ def user_full_name():
         return ""
 
 
+def drives():
+    """Takili diskler (/Volumes): sistem diski ve Daypad kasasi haric."""
+    out = []
+    try:
+        for e in os.scandir("/Volumes"):
+            if e.name.startswith(".") or e.name in ("DaypadKasa", "DuzenKasa") or os.path.realpath(e.path) == "/":
+                continue
+            out.append({"path": e.path, "label": e.name})
+    except OSError:
+        pass
+    return out
+
+
+def pick_folder(title="Klasör seç"):
+    t = title.replace('"', "'")
+    r = subprocess.run(["osascript", "-e", f'POSIX path of (choose folder with prompt "{t}")'],
+                       capture_output=True, text=True, timeout=600)
+    return r.stdout.strip().rstrip("/") or None if r.returncode == 0 else None
+
+
 def user_dirs():
     """Masaustu / Indirilenler / Belgeler'in gercek yerleri."""
     h = Path.home()

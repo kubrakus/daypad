@@ -88,6 +88,7 @@ main{flex:1;min-width:0;overflow:hidden;display:flex;flex-direction:column}
 .hero .hs{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
 .hpill{background:rgba(255,255,255,.16);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:7px 11px;font-size:12.5px}
 .hpill b{font-size:15px;margin-right:3px}
+.hpill.hgo{cursor:pointer;transition:background .15s}.hpill.hgo:hover{background:rgba(255,255,255,.28)}
 .hcta{margin-left:auto;background:rgba(255,255,255,.96);color:#1c1f26;border-radius:16px;padding:16px 18px;min-width:260px;box-shadow:0 8px 22px rgba(0,0,0,.15)}
 .hcta .n{font-size:30px;font-weight:800;letter-spacing:-.02em;color:color-mix(in srgb,var(--acc) 82%,#000)}
 .hcta .t{color:#555b66;font-size:12.5px;margin-bottom:10px}
@@ -1105,10 +1106,16 @@ const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fold = s => String(s).replace(/[ıİI]/g,'i').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const human = n => n==null?'':n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB';
-const HOME = '__HOME__';
-const _R = "__ROOT__", _DP = "__DATA__";  // eski sunucu yer tutucuyu doldurmazsa eski adlara dus
+const HOME = "__HOME__";
+const _R = "__ROOT__", _DP = "__DATA__", _UD = "__UDIRS__", _VP = "__VAULT__";  // eski sunucu yer tutucuyu doldurmazsa eski adlara dus
 const ROOT = _R.startsWith('__') ? HOME+'/Duzen' : _R, ROOTN = ROOT.split('/').pop(), DATAP = _DP.startsWith('__') ? '~/Library/Application Support/Duzen' : _DP;
 const tilde = p => p && p.startsWith(HOME) ? '~'+p.slice(HOME.length) : p;
+// Masaustu/Indirilenler/Belgeler: isletim sisteminin bildirdigi gercek yerler (Windows'ta OneDrive olabilir)
+const UD = _UD.startsWith('__') ? {Desktop:HOME+'/Desktop', Downloads:HOME+'/Downloads', Documents:HOME+'/Documents'} : JSON.parse(_UD);
+const VAULTP = _VP.startsWith('__') ? '~/'+ROOTN+'/Kasa.sparsebundle' : _VP;
+const ROOTD = tilde(ROOT);  // Daypad klasorunun gosterimi (~/Daypad ya da D:/Daypad)
+const pathName = p => String(p||'').split('/').filter(Boolean).pop() || p;
+function goDir(p){ S.cwd='x'; show('files'); openDir(p); }
 const fmtD = t => new Date(typeof t==='number'?t*1000:t).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'});
 const fmtDT = t => new Date(typeof t==='number'?t*1000:t).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const rel = t => { const s=(Date.now()-(typeof t==='number'?t*1000:new Date(t)))/1000; if(s<60)return'az önce'; if(s<3600)return Math.floor(s/60)+' dk önce'; if(s<86400)return Math.floor(s/3600)+' sa önce'; if(s<86400*7)return Math.floor(s/86400)+' gün önce'; return fmtD(t); };
@@ -1290,9 +1297,9 @@ async function loadHome(){
     <div class="hav">${avatarHTML(S.settings.profile, 92, {anim:true})}</div>
     <div><h1>${greet()}${ov.name?', '+esc(ov.name):''}</h1><div class="sub">${today} · her şey tek yerde</div>
       <div class="hs">
-        <span class="hpill"><b>${ov.sources.Desktop??'–'}</b> öğe Desktop'ta</span>
-        <span class="hpill"><b>${ov.sources.Downloads??'–'}</b> öğe Downloads'ta</span>
-        <span class="hpill"><b>${notes.length}</b> not</span>
+        <span class="hpill hgo" onclick="goDir(UD.Desktop)" title="Masaüstünü aç"><b>${ov.sources.Desktop??'–'}</b> öğe Desktop'ta</span>
+        <span class="hpill hgo" onclick="goDir(UD.Downloads)" title="İndirilenleri aç"><b>${ov.sources.Downloads??'–'}</b> öğe Downloads'ta</span>
+        <span class="hpill hgo" onclick="show('notes')"><b>${notes.length}</b> not</span>
         <span class="hpill"><b>${human(ov.disk.free)}</b> boş disk</span>
         <span class="hpill" style="cursor:pointer" onclick="show('vault')">${ov.vault.unlocked?'🔓 <b>Kasa</b> açık':ov.vault.exists?'🔒 <b>Kasa</b> kilitli':'🔒 <b>Kasa</b> kurulmadı'}</span>
       </div></div>
@@ -1309,7 +1316,7 @@ async function loadHome(){
     : `<div class="hint">Herhangi bir dosya, klasör ya da notun üzerindeki ☆ ile buraya sabitleyebilirsin.</div>`;
 
   // klasorler
-  h += `<div class="sh"><h2>Klasörlerin</h2><span class="ct">~/${esc(ROOTN)}</span><button class="lk" onclick="show('files');openDir(ROOT)">Tümünü aç →</button></div><div class="cats">`;
+  h += `<div class="sh"><h2>Klasörlerin</h2><span class="ct">${esc(ROOTD)}</span><button class="lk" onclick="show('files');openDir(ROOT)">Tümünü aç →</button></div><div class="cats">`;
   h += `<div class="cat vault" onclick="show('vault')" style="--cc:#0b0d12;--cc-shadow:#0005"><div class="ci" style="background:#3a3f4d">${ico('lock')}</div><div class="cn">Kasa</div>
     <div class="cm">${ov.vault.unlocked?'Açık · birazdan kendiliğinden kilitlenir':ov.vault.exists?'Kilitli':'Henüz kurulmadı'}</div>
 </div>`;
@@ -1374,9 +1381,10 @@ async function togglePin(path, btn){
 async function openExt(path, reveal){ await api('/api/open',{path,reveal:!!reveal}); toast(reveal?'Finder\u2019da gösteriliyor':'Açılıyor…'); }
 
 /* ---------- DOSYALAR ---------- */
-const ROOTS = [[ROOTN,ROOT,'folder'],['Desktop',HOME+'/Desktop','desk'],['Downloads',HOME+'/Downloads','down'],['Documents',HOME+'/Documents','doc'],['Ev',HOME,'home']];
+const ROOTS = () => [[ROOTN,ROOT,'folder'],['Desktop',UD.Desktop,'desk'],['Downloads',UD.Downloads,'down'],['Documents',UD.Documents,'doc'],['Ev',HOME,'home']]
+  .concat((S.settings?.folders?.extra_roots||[]).map(p=>[pathName(p),p,'folder']));
 async function renderFside(){
-  let h = `<h6>KONUMLAR</h6>` + ROOTS.map(([l,p,i])=>`<button class="fs-i" data-p="${esc(p)}">${ico(i)}<span>${l}</span></button>`).join('');
+  let h = `<h6>KONUMLAR</h6>` + ROOTS().map(([l,p,i])=>`<button class="fs-i" data-p="${esc(p)}">${ico(i)}<span>${l}</span></button>`).join('');
   try{ const r = await api('/api/ls?'+q({path:ROOT}));
     const cats = r.entries.filter(e=>e.is_dir).sort((a,b)=>a.name.localeCompare(b.name));
     if(cats.length) h += `<h6>DUZEN</h6>` + cats.map(c=>{const m=catOf(c.name);return `<button class="fs-i" data-p="${esc(c.path)}"><span class="dot" style="background:${m.c}"></span><span>${esc(m.l)}</span><span class="c">${c.count}</span></button>`}).join('');
@@ -1393,15 +1401,16 @@ async function openDir(path){
     const r = await api('/api/ls?'+q({path}));
     S.cwd = r.path; S.entries = r.entries; S.pins = new Set(r.pins);
   }catch(e){
-    if(path===ROOT){ $('#fview').innerHTML = `<div class="empty"><div style="font-size:42px">🗂️</div><b>~/${esc(ROOTN)} henüz yok</b><br>Düzenle ekranından ilk düzenlemeyi yaptığında burada kategorilerin olacak.<br><br><button class="btn pri" onclick="show('organize')">Önizlemeye git</button></div>`; S.cwd=path; crumbs(); markSide(); return; }
+    if(path===ROOT){ $('#fview').innerHTML = `<div class="empty"><div style="font-size:42px">🗂️</div><b data-noi18n>${esc(tilde(ROOT))}</b> <b>henüz yok</b><br>Düzenle ekranından ilk düzenlemeyi yaptığında burada kategorilerin olacak.<br><br><button class="btn pri" onclick="show('organize')">Önizlemeye git</button></div>`; S.cwd=path; crumbs(); markSide(); return; }
     toast('Açılamadı: '+e.message); return;
   }
   $('#ffilter').value=''; crumbs(); markSide(); renderFiles();
 }
 function crumbs(){
-  const rel = S.cwd.startsWith(HOME) ? S.cwd.slice(HOME.length).split('/').filter(Boolean) : S.cwd.split('/').filter(Boolean);
-  let acc = HOME, h = `<button data-p="${esc(HOME)}">${ico('home')}</button>`;
-  rel.forEach(seg=>{ acc += '/'+seg; h += `<span class="sep">›</span><button data-p="${esc(acc)}">${esc(S.cwd.startsWith(ROOT)?(catOf(seg).l!==seg?catOf(seg).l:prettySeg(seg)):seg)}</button>`; });
+  let rel, acc, h;
+  if(S.cwd===HOME || S.cwd.startsWith(HOME+'/')){ rel=S.cwd.slice(HOME.length).split('/').filter(Boolean); acc=HOME; h=`<button data-p="${esc(HOME)}">${ico('home')}</button>`; }
+  else { const sg=S.cwd.split('/').filter(Boolean), drv=/^[A-Za-z]:$/.test(sg[0]||''); acc=drv?sg[0]+'/':'/'; rel=drv?sg.slice(1):sg; h=`<button data-p="${esc(acc)}">${esc(drv?sg[0]:'/')}</button>`; }
+  rel.forEach(seg=>{ acc += (acc.endsWith('/')?'':'/')+seg; h += `<span class="sep">›</span><button data-p="${esc(acc)}">${esc(S.cwd.startsWith(ROOT)?(catOf(seg).l!==seg?catOf(seg).l:prettySeg(seg)):seg)}</button>`; });
   $('#crumbs').innerHTML = h; $$('#crumbs button').forEach(b=>b.onclick=()=>openDir(b.dataset.p));
 }
 function renderFiles(){
@@ -1550,7 +1559,7 @@ async function renderSuggest(force){
   if(!xs.length && !left.length && !rec.length && !unsure.length){ box.innerHTML=SG.ctBusy?`<div class="hint" style="margin-top:14px">💡 Dosya içeriklerine bakılıyor…</div>`:''; return; }
   box.innerHTML = `<div class="sh" style="margin-top:18px"><h2>💡 Öneriler</h2><span class="ct">kuralı olmayan ${xs.reduce((a,x)=>a+x.files.length,0)+left.length} dosya için</span>
     ${S.L?.ai?.enabled?`<button class="lk" id="sgAi">✨ Asistana sor</button>`:''}</div>
-    <div class="sgl">${xs.map(x=>`<div class="sgc" data-id="${x.id}"><div class="sgh"><span class="sgk ${x.kind}">${x.kind==='new'?'Yeni klasör':x.kind==='content'?'İçeriğe göre':'Var olan klasör'}</span>${x.confirmed?'<span class="sgk existing">✓ içerik de doğruluyor</span>':''}<b>~/${esc(ROOTN)}/${esc(x.folder)}</b></div>
+    <div class="sgl">${xs.map(x=>`<div class="sgc" data-id="${x.id}"><div class="sgh"><span class="sgk ${x.kind}">${x.kind==='new'?'Yeni klasör':x.kind==='content'?'İçeriğe göre':'Var olan klasör'}</span>${x.confirmed?'<span class="sgk existing">✓ içerik de doğruluyor</span>':''}<b>${esc(ROOTD)}/${esc(x.folder)}</b></div>
       ${x.current?`<div class="sgr">Kurala göre: ${esc(x.current.split('/').map(prettySeg).join(' › '))}</div>`:''}
       <div class="sgr">${esc(x.reason)}</div><ul>${x.files.map(f=>`<li>${esc(f.name)}${f.recent?' <span class="sgk">yeni geldi</span>':''}</li>`).join('')}</ul>
       ${(x.rule.name||[]).length?`<label class="sgs"><input type="checkbox" data-save="${x.id}" ${SG.save[x.id]!==false?'checked':''}> Kural olarak kaydet — ileride adında <code>${esc((x.rule.name||[]).join(', '))}</code> geçen dosyalar da buraya önerilsin</label>`:'<div class="sgr">Bu dosya için tek seferlik (içeriğe göre).</div>'}
@@ -1570,7 +1579,7 @@ async function renderSuggest(force){
   $('#sgNow')?.addEventListener('click',async()=>{ await api('/api/organize/now',{srcs:rec.map(r=>r.src)}); toast('Yeni gelenler plana alındı — istemediğinin işaretini kaldır ya da “Klasör…” ile değiştir'); SG.d=null; loadPlan(true); });
   $$('#osugg [data-no]').forEach(b=>b.onclick=()=>{ const id=b.dataset.no; SG.d.suggestions=SG.d.suggestions.filter(x=>x.id!==id); SG.ai=SG.ai.filter(x=>x.id!==id); renderSuggest(); });
   $$('#osugg [data-ok]').forEach(b=>b.onclick=()=>{ const x=xs.find(y=>y.id===b.dataset.ok); const save=SG.save[x.id]!==false && (x.rule.name||[]).length>0 && !x.once;
-    modal('Öneriyi plana ekle', `<p><b>${x.files.length}</b> dosya <b>~/${esc(ROOTN)}/${esc(x.folder)}</b> klasörüne gidecek şekilde plana eklenecek.</p>
+    modal('Öneriyi plana ekle', `<p><b>${x.files.length}</b> dosya <b>${esc(ROOTD)}/${esc(x.folder)}</b> klasörüne gidecek şekilde plana eklenecek.</p>
       ${save?`<p>Ayrıca kalıcı kural kaydedilecek: adında <code>${esc(x.rule.name.join(', '))}</code> geçen yeni dosyalar da buraya önerilir.</p>`:'<p>Kural kaydedilmeyecek; yalnızca bu seferlik.</p>'}
       <p class="hint">Dosyalar şimdi taşınmaz. Plan yenilenir; taşımak için yine “Seçilenleri taşı” ile onay vermen gerekir.</p>`,
       [['Vazgeç',''],['Plana ekle','pri',async()=>{ try{
@@ -1578,7 +1587,7 @@ async function renderSuggest(force){
         if(save && (x.rule.name||[]).length && !x.once){ await api('/api/organize/accept',{items:[x]}); toast('Kural kaydedildi ✓ Plan yenileniyor…'); }
         else { await api('/api/organize/accept',{items:[{...x, once:true}]}); toast('Bu dosyalar için tek seferlik kural eklendi · Plan yenileniyor…'); }
         SG.d=null; SG.ai=[]; await loadPlan(true); }catch(e){ toast(e.message); } }]]); });
-  $('#sgAi')?.addEventListener('click',()=>modal('✨ Asistana sor', `<p>Kuralı olmayan dosyaların <b>yalnızca adları</b> ve ~/${esc(ROOTN)} altındaki klasör adları yapay zekâya (Claude Code) gönderilecek. Dosya içerikleri gönderilmez.</p><p class="hint">Gelen öneriler burada listelenir; sen onaylamadan hiçbir şey eklenmez.</p>`,
+  $('#sgAi')?.addEventListener('click',()=>modal('✨ Asistana sor', `<p>Kuralı olmayan dosyaların <b>yalnızca adları</b> ve ${esc(ROOTD)} altındaki klasör adları yapay zekâya (Claude Code) gönderilecek. Dosya içerikleri gönderilmez.</p><p class="hint">Gelen öneriler burada listelenir; sen onaylamadan hiçbir şey eklenmez.</p>`,
     [['Vazgeç',''],['Gönder ve öner','pri',async()=>{ const btn=$('#sgAi'); if(btn){ btn.textContent='✨ düşünüyor…'; }
       try{ const r=await api('/api/organize/ai',{}); SG.ai=r.suggestions||[]; toast(SG.ai.length?`${SG.ai.length} öneri geldi`:'Asistan yeni bir öneri bulamadı'); }catch(e){ toast(e.message); } renderSuggest(); }]]));
 }
@@ -1592,8 +1601,8 @@ async function pickFolder(m, recent){
     <p class="hint">Dosya hemen taşınmaz; plana bu klasörle girer, “Seçilenleri taşı” ile onaylarsın.</p>`, [['Vazgeç','']], {wide:true});
   const draw=()=>{ const qq=fold($('#pfQ').value.trim()); const xs=F.folders.filter(f=>!qq||fold(f).includes(qq)).slice(0,120);
     const nw=$('#pfQ').value.trim().replace(/^\/+|\/+$/g,'');
-    $('#pfL').innerHTML=(nw && !F.folders.includes(nw)?`<button class="jcard" data-f="${esc(nw)}"><div class="k">＋ Yeni klasör</div><div class="t">~/${esc(ROOTN)}/${esc(nw)}</div></button>`:'')+
-      xs.map(f=>`<button class="jcard" data-f="${esc(f)}" ${f===cur?'style="border-color:var(--acc)"':''}><div class="t">~/${esc(ROOTN)}/${esc(f.split('/').map(prettySeg).join(' › '))}</div></button>`).join('');
+    $('#pfL').innerHTML=(nw && !F.folders.includes(nw)?`<button class="jcard" data-f="${esc(nw)}"><div class="k">＋ Yeni klasör</div><div class="t">${esc(ROOTD)}/${esc(nw)}</div></button>`:'')+
+      xs.map(f=>`<button class="jcard" data-f="${esc(f)}" ${f===cur?'style="border-color:var(--acc)"':''}><div class="t">${esc(ROOTD)}/${esc(f.split('/').map(prettySeg).join(' › '))}</div></button>`).join('');
     $$('#pfL [data-f]').forEach(b=>b.onclick=async()=>{ const folder=b.dataset.f, asRule=$('#pfR').checked; $('#modal').classList.remove('on');
       try{ const it={folder, files:[{src:m.src,name:m.name}], rule:{to:folder, name:[]}};
         if(asRule){ const t=(fold(m.name).replace(/\.[^.]+$/,'').match(/[a-z]{4,}/g)||[])[0]; if(t) it.rule.name=[t.slice(0,6)]; else it.once=true; } else it.once=true;
@@ -1647,7 +1656,7 @@ function renderGroups(){
     keys.forEach((c,ki)=>{ const items=g[c], pv=c==='@kasa', m=pv?{l:'Kasa',c:'#1c1f26',i:'lock'}:catOf(c.split('/')[0]), on=items.filter(x=>x.on);
       const sub=pv?'':c.split('/').slice(1).map(prettySeg).join(' › '); const hide=pv&&(isShare()||!S.privReveal);
       h+=`<div class="grp ${keys.length>5&&!f&&ki>0?'closed':''}" data-c="${esc(c)}"><div class="gh"><span class="car">${ico('chev')}</span><input type="checkbox" class="gcb" ${on.length===items.length?'checked':''}>
-        <span class="gi" style="background:${m.c}">${ico(m.i)}</span><span class="nm">${esc(m.l)}${sub?' › '+esc(sub):''}</span>${pv?`<span class="pth">şifreli · içerik gizli</span>${isShare()?'':`<button class="btn sm" data-reveal style="margin-left:6px">${S.privReveal?'Gizle':'Göster'}</button>`}`:`<span class="pth">~/${esc(ROOTN)}/${esc(c)}</span>`}
+        <span class="gi" style="background:${m.c}">${ico(m.i)}</span><span class="nm">${esc(m.l)}${sub?' › '+esc(sub):''}</span>${pv?`<span class="pth">şifreli · içerik gizli</span>${isShare()?'':`<button class="btn sm" data-reveal style="margin-left:6px">${S.privReveal?'Gizle':'Göster'}</button>`}`:`<span class="pth">${esc(ROOTD)}/${esc(c)}</span>`}
         <span class="meta2">${pv&&hide?'':`${on.length}/${items.length} · ${human(on.reduce((a,x)=>a+x.size,0))}`}</span></div>
         <div class="glst">${items.map(x=>`<label class="row ${x.on?'':'off'}"><input type="checkbox" data-ix="${x.ix}" ${x.on?'checked':''}>${x.is_dir?`<span style="color:#4a8ae8">${ico('folder')}</span>`:badge(extOf(x.name,false))}
           <span class="rn" title="${hide?'':esc(x.name)}">${hide?'••••••••••':esc(x.name)}</span>${hide?'':noteTag(x.note)}<span class="from">${hide?'':esc(x.source)}</span><span class="sz">${hide?'':x.is_dir?'klasör':human(x.size)}</span><span class="racts"><button class="btn sm" data-mv="${x.ix}" title="Başka klasöre gönder">Klasör…</button><button class="btn sm" data-keep="${x.ix}" title="Yerinde bırak, bir daha önerme">Yerinde bırak</button></span></label>`).join('')}</div></div>`; });
@@ -2109,7 +2118,7 @@ async function loadVault(){
     box.innerHTML = vaultCard(`<h2>Kasa kilitli</h2><p>Kişisel dosyaların burada, şifreli duruyor.</p>
       <form id="vf"><input class="pw" type="password" id="vpw" placeholder="Kasa şifresi" autocomplete="current-password"><div class="verr" id="verr"></div>
       <button class="btn pri" id="vgo">${ico('lock')} Aç</button></form>
-      <p style="font-size:12px;margin:14px 0 0;color:var(--ink3)">Açıkken ${v.auto_lock_min} dk dokunulmazsa kendiliğinden kilitlenir. Uygulama olmadan da Finder'da <code>~/${esc(ROOTN)}/Kasa.sparsebundle</code>'a çift tıklayıp açabilirsin.</p>`);
+      <p style="font-size:12px;margin:14px 0 0;color:var(--ink3)">Açıkken ${v.auto_lock_min} dk dokunulmazsa kendiliğinden kilitlenir. ${VAULTP.endsWith('.sparsebundle')?`Uygulama olmadan da Finder'da <code>${esc(VAULTP)}</code>'a çift tıklayıp açabilirsin.`:''}</p>`);
     $('#vf').onsubmit=async e=>{ e.preventDefault(); const pw=$('#vpw').value; if(!pw) return; $('#vgo').disabled=true; $('#vgo').textContent='Açılıyor…';
       try{ await api('/api/vault/unlock',{password:pw}); toast('🔓 Kasa açıldı'); loadVault(); }
       catch(err){ vErr(err.message==='sifre yanlis'?'Şifre yanlış':err.message); $('#vpw').value=''; $('#vpw').focus(); $('#vgo').disabled=false; $('#vgo').textContent='Aç'; } };
@@ -2220,9 +2229,10 @@ async function renderSettings(){
         <div style="display:flex;gap:6px;margin-top:6px"><input class="tin" id="icsIn" type="password" placeholder="Gizli takvim adresi (.ics)" autocomplete="off" style="flex:1"><button class="btn sm pri" id="icsAdd">Ekle</button></div>
         <small class="hint">Google Takvim: Ayarlar › takvimin › “iCal biçiminde gizli adres”. Outlook: Ayarlar › Takvim › Paylaşılan takvimler › Takvim yayımla › ICS. Adres parola gibidir; Daypad onu Kimlik Bilgisi Yöneticisi'nde saklar.</small></div>`}
       ${''}</section>
+    <section class="scard"><h3>${ico('folder')} Klasörler</h3><div id="sFolders"><div class="hint">yükleniyor…</div></div></section>
     <section class="scard"><h3>${ico('refresh')} Hakkında</h3>
       <div class="credit"><b>Daypad</b> · Geliştiren: <b>${esc(AUTHOR.name)}</b> · <a href="#" id="sAuthor">GitHub ↗</a><br><small>Açık kaynak · ${esc(AUTHOR.license)} lisansı</small></div>
-      <div style="color:var(--ink2);font-size:12.5px;line-height:1.7">Veriler: <code>${esc(DATAP)}</code><br>Kurallar: <code>rules.json</code> (senin) · <code>rules.default.json</code> (genel)<br>Kasa: <code>~/${esc(ROOTN)}/Kasa.sparsebundle</code> (AES-256)<br>Hiçbir işlem dosya silmez; her taşıma geri alınabilir.</div>
+      <div style="color:var(--ink2);font-size:12.5px;line-height:1.7">Veriler: <code data-noi18n>${esc(DATAP)}</code><br>Kurallar: <code>rules.json</code> (senin) · <code>rules.default.json</code> (genel)<br>Kasa: <code data-noi18n>${esc(VAULTP)}</code> (AES-256)<br>Hiçbir işlem dosya silmez; her taşıma geri alınabilir.</div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="sOnb">Karşılama sihirbazını aç</button><button class="btn" id="sIdx">${ico('refresh')} İndeksi yenile</button></div></section>
   </div>`;
   const deb={}; const later=(k,fn)=>{ clearTimeout(deb[k]); deb[k]=setTimeout(fn,350); };
@@ -2263,7 +2273,41 @@ async function renderSettings(){
       $$('[data-icsrm]').forEach(b=>b.onclick=async()=>{ const r=await api('/api/calendar/ics',{remove:+b.dataset.icsrm}); paint(r.items); loadCal(true); }); };
     api('/api/calendar/ics').then(r=>paint(r.items)).catch(()=>{});
     $('#icsAdd').onclick=async()=>{ const v=$('#icsIn').value.trim(); if(!v) return; try{ const r=await api('/api/calendar/ics',{add:v}); $('#icsIn').value=''; paint(r.items); toast('Takvim eklendi 📅'); loadCal(true); }catch(e){ toast(e.message); } }; }
+  const sf=async F=>{ F=F||await api('/api/folders').catch(()=>null); if(!F||!$('#sFolders')) return; $('#sFolders').innerHTML=foldersHTML(F,'sF');
+    foldersBind(F,'sF',nf=>sf(nf),()=>reloadPage()); }; sf();
   $('#sOnb').onclick=()=>onboarding(); $('#sIdx').onclick=async()=>{ await api('/api/index',{}); toast('İndeks arka planda yenileniyor'); };
+}
+
+/* ---------- KLASORLER (sihirbaz + ayarlar) ---------- */
+const SRC_LBL = {Desktop:'Masaüstü', Downloads:'İndirilenler', Documents:'Belgeler'};
+function foldersHTML(F, pre){
+  const ch=(id,on,title,sub,dis)=>`<label class="hv" style="align-items:center"><input type="checkbox" ${id} ${on?'checked':''} ${dis?'disabled':''}><div style="flex:1;min-width:0"><b>${title}</b> <small data-noi18n>${esc(sub)}</small></div></label>`;
+  const known=new Set(F.source_choices.map(c=>c.path));
+  const drv=new Set(F.drives.map(d=>d.path));
+  return `<div class="fld"><span>Daypad klasörü — düzenlenen dosyalar, notlar ve kasa burada durur</span>
+      <div style="display:flex;gap:8px;align-items:center"><code data-noi18n style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(F.root)}</code>${F.root_lock?'':`<button class="btn sm" id="${pre}Root">Değiştir…</button>`}</div>
+      ${F.root_lock?'<small class="hint">Kasa bu klasörde olduğu için yeri değiştirilemez.</small>':F.root_used?'<small class="hint">Değiştirirsen bu klasördeki dosyalar taşınmaz, yerinde kalır.</small>':'<small class="hint">Örneğin büyük dosyalar için başka bir disk (D:) seçebilirsin.</small>'}</div>
+    <div class="fld"><span>Düzenle'nin bakacağı klasörler</span>
+      ${F.source_choices.map(c=>ch(`data-src="${esc(c.path)}"`, F.sources.includes(c.path), SRC_LBL[c.key]||c.key, c.path)).join('')}
+      ${F.sources.filter(x=>!known.has(x)).map(x=>ch(`data-src="${esc(x)}"`, true, esc(pathName(x)), x)).join('')}
+      <button class="btn sm" id="${pre}Src" style="margin-top:4px">+ Klasör ekle…</button></div>
+    <div class="fld"><span>Arama ve gezinme için erişebileceği yerler</span>
+      ${ch('', true, 'Ev klasörün', F.home, true)}
+      ${F.drives.map(d=>ch(`data-ex="${esc(d.path)}"`, F.extra_roots.includes(d.path), esc(d.label)+(d.system?' <small>· sistem diski</small>':''), d.path)).join('')}
+      ${F.extra_roots.filter(x=>!drv.has(x)).map(x=>ch(`data-ex="${esc(x)}"`, true, esc(pathName(x)), x)).join('')}
+      <button class="btn sm" id="${pre}Ex" style="margin-top:4px">+ Klasör ekle…</button>
+      <small class="hint" style="display:block;margin-top:4px">Seçmediğin disklere Daypad hiç bakmaz. Bir diskin tamamını seçsen de sistem klasörleri (Windows, Program Files, AppData…) taranmaz.</small></div>`;
+}
+function foldersBind(F, pre, redraw, rootChanged){
+  const save=async patch=>{ try{ const nf=await api('/api/folders',patch); S.settings=await api('/api/settings'); if($('#fside')) $('#fside').innerHTML=''; redraw(nf); return nf; }catch(e){ toast(e.message); } };
+  const pick=async title=>{ toast('Klasör seçme penceresi açılıyor…'); const r=await api('/api/pickfolder',{title}).catch(e=>({error:e.message})); if(r.error) toast(r.error); return r.path; };
+  $('#'+pre+'Root') && ($('#'+pre+'Root').onclick=async()=>{ const p=await pick('Daypad klasörü için bir yer seç'); if(!p) return;
+    const nf=await save({root:p}); if(nf){ toast('Daypad klasörü: '+tilde(nf.root)); rootChanged&&rootChanged(nf); } });
+  $$('[data-src]').forEach(c=>c.onchange=()=>{ const cur=new Set(F.sources); c.checked?cur.add(c.dataset.src):cur.delete(c.dataset.src);
+    if(!cur.size){ c.checked=true; return toast('En az bir klasör seçili kalmalı'); } save({sources:[...cur]}); });
+  $('#'+pre+'Src').onclick=async()=>{ const p=await pick('Düzenle bu klasöre de baksın'); if(p) save({sources:[...F.sources,p]}); };
+  $$('[data-ex]').forEach(c=>c.onchange=()=>{ const cur=new Set(F.extra_roots); c.checked?cur.add(c.dataset.ex):cur.delete(c.dataset.ex); save({extra_roots:[...cur]}); });
+  $('#'+pre+'Ex').onclick=async()=>{ const p=await pick('Daypad bu klasörde de arasın'); if(p) save({extra_roots:[...F.extra_roots,p]}); };
 }
 
 /* ---------- KARSILAMA SIHIRBAZI ---------- */
@@ -2277,7 +2321,7 @@ const ONB_ADDONS = [
   {k:'music', det:'music', n:'Müzik çalar', d:'Spotify / Müzik için mini çalar ve “… çal” komutu'},
 ];
 function onboarding(){
-  let step=0; const d=JSON.parse(JSON.stringify(S.settings)); const O=d.org||{}, has=orgHas(d), N=6;
+  let step=0; const d=JSON.parse(JSON.stringify(S.settings)); const O=d.org||{}, has=orgHas(d), N=7;
   const W={ apps:null, appSel:new Set(), links:(O.links||[]).map(x=>({...x, on:!!O.links_checked})), custom:[], ai:{enabled:d.ai?.enabled!==false, about:d.ai?.about||''} };
   const el=document.createElement('div'); el.className='onb'; document.body.appendChild(el);
   const preview=()=>applySettings(d);
@@ -2290,13 +2334,15 @@ function onboarding(){
     if(step===1){ title='Rengini seç 🎨'; sub='Avatarın, karşılama kartın ve düğmeler bu rengi alır.';
       body=`<div class="fld"><span>Vurgu rengi</span>${accentPicker(d,'oAcc')}</div><div class="fld"><span>Tema</span>${segc('oMode',[['auto','Otomatik'],['light','Açık'],['dark','Koyu']],d.theme.mode)}</div>
         <div class="hero" style="padding:18px 20px;margin-top:6px"><div class="hav" style="width:64px;height:64px">${avatarHTML(d.profile,64,{anim:true})}</div><div><h1 style="font-size:20px">${greet()}${d.profile.name?', '+esc(d.profile.name):''}</h1><div class="sub">Böyle görünecek</div></div></div>`; }
-    if(step===2){ title='Adresler ve kısayollar 🔗'; sub='İşaretlediklerin eklenir. Kısayol kelimesiyle aramadan açarsın: ör. '+('“gh daypad”')+'.';
+    if(step===2){ title='Klasörler 📁'; sub='Daypad dosyalarını nerede tutsun, nerelere baksın? Tümünü sonra Ayarlar › Klasörler\'den değiştirebilirsin.';
+      if(!W.fold) body='<div class="empty"><div class="spinner"></div></div>'; else body=foldersHTML(W.fold,'oF'); }
+    if(step===3){ title='Adresler ve kısayollar 🔗'; sub='İşaretlediklerin eklenir. Kısayol kelimesiyle aramadan açarsın: ör. '+('“gh daypad”')+'.';
       body=`${W.links.length?`<div class="fld"><span>${O.org_name?esc(O.org_name)+' için hazır adresler':'Önerilen adresler'}</span>${W.links.map((x,i)=>`<label class="hv" style="align-items:center"><input type="checkbox" data-l="${i}" ${x.on?'checked':''}><div style="flex:1;min-width:0"><b>${esc(x.name)}</b> <small>${esc(x.url)}</small></div>${x.kw?`<span class="kw">${esc(x.kw)}</span>`:''}</label>`).join('')}</div>`:''}
         ${''}
         <div class="fld" style="margin-top:10px"><span>Kendi adresin</span><div style="display:flex;gap:6px"><input class="tin" id="oLN" placeholder="Ad" style="width:30%"><input class="tin" id="oLU" placeholder="https://…" style="flex:1"><input class="tin" id="oLK" placeholder="kısayol" style="width:18%"><button class="btn sm" id="oLAdd">Ekle</button></div></div>
         ${W.custom.map(x=>`<div class="hv"><b>${esc(x.name)}</b> <small>${esc(x.url)}</small></div>`).join('')}
         <p class="hint">Chrome geçmişinden öneriler daha sonra Bağlantılar › “Chrome geçmişinden öner”de.</p>`; }
-    if(step===3){ title='Yapay zekâ ✨'; sub='Asistan sorularını, çeviriyi ve not düzenlemeyi yapay zekâyla yapar. Dosyalarına erişmez.';
+    if(step===4){ title='Yapay zekâ ✨'; sub='Asistan sorularını, çeviriyi ve not düzenlemeyi yapay zekâyla yapar. Dosyalarına erişmez.';
       const ai=S.L?.ai||{};
       body=`<div class="scard" style="padding:12px 14px"><b>Claude Code</b> — ${ai.available?'<span class="st ok">● kurulu</span>':'<span class="st off">kurulu değil</span>'}
           ${ai.available?'':`<p class="hint">Kurmak için Terminal'de: <code>npm install -g @anthropic-ai/claude-code</code> sonra <code>claude</code> ile bir kez giriş yap. Kurmadan da Daypad'in yapay zekâ dışındaki her özelliği çalışır.</p>`}
@@ -2304,29 +2350,31 @@ function onboarding(){
           ${toggle('oAiOn','Yapay zekâ özellikleri açık','Soru-cevap, çeviri, not düzenleme, haftalık özet',W.ai.enabled)}</div>
         <label class="fld" style="margin-top:10px"><span>Kendinden kısaca bahset (isteğe bağlı) — cevaplar buna göre şekillenir</span><textarea class="tin" id="oAbout" rows="3" style="width:100%" placeholder="ör. Platform ekibinde SRE'yim; Kubernetes, OpenSearch ile çalışıyorum">${esc(W.ai.about)}</textarea></label>
         ${''}`; }
-    if(step===4){ title='Uygulamaların 🔌'; sub='Bilgisayarında Daypad ile çalışabilen uygulamalara baktım. Eklemek istediklerini seç — sonra Ayarlar › Eklentiler\'den değiştirebilirsin.';
+    if(step===5){ title='Uygulamaların 🔌'; sub='Bilgisayarında Daypad ile çalışabilen uygulamalara baktım. Eklemek istediklerini seç — sonra Ayarlar › Eklentiler\'den değiştirebilirsin.';
       if(!W.inst) body='<div class="empty"><div class="spinner"></div></div>';
       else { const I=W.inst, rows=ONB_ADDONS.filter(a=>I[a.det]);
         body = rows.length?rows.map(a=>toggle('oAd_'+a.k, a.n, a.d, !!d.addons?.[a.k])).join('') : '<p class="hint">Uyumlu bir uygulama bulamadım. Sonradan kurarsan Ayarlar › Eklentiler\'den ekleyebilirsin.</p>';
         const miss=ONB_ADDONS.filter(a=>!I[a.det]); if(miss.length && rows.length) body+=`<p class="hint" style="margin-top:10px">Bulunamayanlar: ${miss.map(a=>esc(a.n)).join(', ')} — kurarsan sonradan eklenebilir.</p>`; } }
-    if(step===5){ title='Son dokunuşlar ✨'; sub='Asistanın, gizliliğin ve izinler.';
+    if(step===6){ title='Son dokunuşlar ✨'; sub='Asistanın, gizliliğin ve izinler.';
       body=`<label class="fld"><span>Asistanının adı</span><input class="tin" id="oAName" value="${esc(d.assistant.name)}"></label>
         ${toggle('oChat','Konuşkan olsun','Ara sıra ipucu ve hatırlatma baloncukları',d.assistant.chatty)}
         <ul class="bul" style="margin-top:12px">
           <li><span class="ic">${ico('lock')}</span><div><b>Kasa</b><span>Özel dosyaların AES-256 şifreli alanda durur; içeriği hiçbir yerde gösterilmez.</span></div></li>
           <li><span class="ic">${ico('shield')}</span><div><b>Ekran paylaşımı modu · ⌃⇧H</b><span>Toplantıda tek tuşla kasayı kilitler, not ve alıntıları örter.</span></div></li>
-          <li><span class="ic">${ico('ext')}</span><div><b>İzinler (isteğe bağlı)</b><span>Posta ve Slack bildirimleri için <a href="#" onclick="api('/api/sysopen',{pane:'fda'});return false">Tam Disk Erişimi</a>, toplantılar için <a href="#" onclick="api('/api/sysopen',{pane:'calendar-privacy'});return false">Takvim</a>. Notlar ilk kullanımda macOS'un kendi sorusuyla açılır.</span></div></li></ul>`; }
+          ${!cap('apple_mail')?'':`<li><span class="ic">${ico('ext')}</span><div><b>İzinler (isteğe bağlı)</b><span>Posta ve Slack bildirimleri için <a href="#" onclick="api('/api/sysopen',{pane:'fda'});return false">Tam Disk Erişimi</a>, toplantılar için <a href="#" onclick="api('/api/sysopen',{pane:'calendar-privacy'});return false">Takvim</a>. Notlar ilk kullanımda macOS'un kendi sorusuyla açılır.</span></div></li>`}</ul>`; }
     el.innerHTML=`<div class="onb-card"><div class="onb-top">${avatarHTML(d.profile,78,{anim:true})}<div><h2>${title}</h2><p>${sub}</p></div></div>${steps}${body}
       <div class="onb-foot"><button class="linkb" id="oSkip">Şimdilik atla</button><span class="sp"></span>${step?'<button class="btn" id="oBack">Geri</button>':''}<button class="btn pri" id="oNext">${step<N-1?'İleri':'Başlayalım'}</button></div></div>`;
     if(step===0){ bindSeg('oLang', async v=>{ await saveSettings({lang:v}); await i18nInit(v); d.lang=v; render(); });
       $('#oName').oninput=e=>d.profile.name=e.target.value.trim(); bindAvatarGrid('oAv', patch=>{ Object.assign(d.profile,patch); preview(); render(); }); }
     if(step===1){ bindAccent('oAcc', c=>{ d.theme.accent=c; preview(); render(); }); bindSeg('oMode', v=>{ d.theme.mode=v; preview(); }); }
-    if(step===2){ $$('[data-l]').forEach(c=>c.onchange=()=>W.links[+c.dataset.l].on=c.checked);
+    if(step===3){ $$('[data-l]').forEach(c=>c.onchange=()=>W.links[+c.dataset.l].on=c.checked);
       $('#oLAdd').onclick=()=>{ const u=$('#oLU').value.trim(); if(!/^https?:\/\/./.test(u)) return toast('Adres https:// ile başlamalı'); W.custom.push({name:$('#oLN').value.trim()||host(u), url:u, kw:$('#oLK').value.trim()||undefined, group:'Adresler'}); render(); }; }
-    if(step===3){ $('#oAiOn').onchange=e=>W.ai.enabled=e.target.checked; $('#oAbout').oninput=e=>W.ai.about=e.target.value; }
-    if(step===4 && !W.inst){ W.inst=(await api('/api/addons').catch(()=>({}))).installed||{}; return render(); }
-    if(step===4){ d.addons=d.addons||{}; ONB_ADDONS.forEach(a=>{ const c=$('#oAd_'+a.k); if(c) c.onchange=e=>d.addons[a.k]=e.target.checked; }); }
-    if(step===5){ $('#oAName').oninput=e=>d.assistant.name=e.target.value.trim()||'Asistan'; $('#oChat').onchange=e=>d.assistant.chatty=e.target.checked; }
+    if(step===2 && !W.fold){ W.fold=await api('/api/folders').catch(()=>null); if(W.fold) return render(); }
+    if(step===2 && W.fold){ foldersBind(W.fold,'oF',nf=>{ W.fold=nf; render(); },()=>{ W.rootChanged=true; }); }
+    if(step===4){ $('#oAiOn').onchange=e=>W.ai.enabled=e.target.checked; $('#oAbout').oninput=e=>W.ai.about=e.target.value; }
+    if(step===5 && !W.inst){ W.inst=(await api('/api/addons').catch(()=>({}))).installed||{}; return render(); }
+    if(step===5){ d.addons=d.addons||{}; ONB_ADDONS.forEach(a=>{ const c=$('#oAd_'+a.k); if(c) c.onchange=e=>d.addons[a.k]=e.target.checked; }); }
+    if(step===6){ $('#oAName').oninput=e=>d.assistant.name=e.target.value.trim()||'Asistan'; $('#oChat').onchange=e=>d.assistant.chatty=e.target.checked; }
     $('#oNext').onclick=async()=>{ if(step<N-1){ step++; render(); return; } await finish(); };
     $('#oBack') && ($('#oBack').onclick=()=>{ step--; render(); });
     $('#oSkip').onclick=()=>finish(true);
@@ -2339,8 +2387,16 @@ function onboarding(){
       W.links.filter(x=>x.on).concat(W.custom).forEach(x=>{ if(!haveU.has(x.url.replace(/\/$/,''))){ const it={type:'url',name:x.name,url:x.url,group:x.group||'Adresler'}; if(x.kw) it.kw=x.kw; if(x.tpl) it.tpl=x.tpl; items.push(it); } });
       await saveLauncher(items);
     }catch(e){ toast('Bağlantılar kaydedilemedi: '+e.message); } }
-    el.remove(); loadHome(); setTimeout(()=>{ asstToggle(true); hop(); },400); }
+    el.remove(); if(W.rootChanged) return reloadPage(); loadHome(); setTimeout(()=>{ asstToggle(true); hop(); },400); }
   render();
+}
+
+function aiErrHTML(m){
+  m=String(m||'');
+  if(/OAuth|token has expired|Re-?authenticate|\/login|not logged in|authentication_error|401/i.test(m))
+    return `Claude Code oturumunun süresi dolmuş ya da giriş yapılmamış.<br>Terminal'de <code>claude</code> yazıp açılan ekranda <code>/login</code> ile yeniden giriş yap, sonra tekrar sor. <a href="#" data-cmd="terminal">Terminali aç</a><br><small>${esc(m.slice(0,160))}</small>`;
+  if(/ENOENT|not found|bulunamad/i.test(m)) return `Claude Code bulunamadı. Kurulum: <code>npm install -g @anthropic-ai/claude-code</code> — ya da Bağlantılar › Yapay zekâ'dan başka bir sağlayıcı seç.`;
+  return esc(m);
 }
 
 /* ---------- ASISTAN ---------- */
@@ -2585,7 +2641,7 @@ async function askAI(prompt, opt={}){
         if(ev.t==='d'){ buf+=ev.x; stat=''; paint(); } else if(ev.t==='s'){ stat=ev.x; paint(); } else if(ev.t==='err') throw new Error(ev.x); } }
     msg.html = head + renderMD(buf || '(boş cevap)') + `<div class="ai-foot">${''}<a href="#" data-copytext="${esc(buf)}">Kopyala</a></div>`; renderMsgs(); hop();
     A.aiHist.push({role:'user',text:prompt},{role:'assistant',text:buf}); return buf;
-  }catch(e){ msg.html = head + `<span style="color:var(--bad)">${'Yapay zekâya'} ulaşamadım: ${esc(e.message)}</span>${''}`; renderMsgs(); }
+  }catch(e){ msg.html = head + `<span style="color:var(--bad)">${'Yapay zekâya'} ulaşamadım: ${aiErrHTML(e.message)}</span>${''}`; renderMsgs(); }
 }
 
 /* --- Yapay zeka saglayicisi (Baglantilar > Yapay zeka) --- */
