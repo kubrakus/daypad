@@ -1,73 +1,111 @@
 # Daypad
 
-Mac'in için tek pencerelik çalışma alanı: dosyaların, notların, e-postan, takvimin, terminalin ve yanında çalışan bir asistan.
+**Your whole workday in one window** — files, notes, mail, calendar, a terminal and an assistant that asks before it acts.
 
-- **Düzenle:** Masaüstü ve İndirilenler'i kurallarla kategorilere ayırır. Önce önizleme gösterir. **Hiçbir şeyi silmez** ve her taşıma geri alınabilir.
-- **Ara:** Dosya adı, dosya içeriği (PDF, Office, görsellerde OCR) ve Apple Notes içinde arar.
-- **Kasa:** Kişisel dosyalar AES-256 şifreli bir alanda durur. Ekran paylaşımı modu (⌃⇧H) hassas içerikleri tek tuşla örter.
-- **Notlar:** Apple Notes'u okur ve not ekler. Karalama defteri (⌃N), yapay zekâ ile README düzenine getirme ve 30 günlük çöp kutusu var.
-- **Posta ve Takvim:** macOS Mail ve Takvim üzerinden çalışır. Daypad içinde okursun, yanıtlarsın, toplantılara katılırsın.
-- **Terminal:** Bölünebilir paneller (⌘D / ⌘⇧D) ve kod blokları (⌃Space) var.
-- **Asistan:** Soru-cevap, Türkçe↔İngilizce çeviri, sabah özeti, haftalık özet ve yapılacaklar.
-- **Kısayollar:** Uygulamalar, adresler ve arama kısayolları (ör. `gh daypad`, `g arama`).
+🇹🇷 [Türkçe README](README.tr.md)
 
-## Gizlilik
-- Daypad yalnızca senin bilgisayarında çalışır. Sunucusu `127.0.0.1`'e bağlıdır ve bir erişim anahtarıyla korunur.
-- Ayarların, notların, kuralların ve indeksin `~/Library/Application Support/Daypad` klasöründe durur. **Bu paketin içinde kimseye ait kişisel bilgi yoktur.**
-- Yapay zekâ özellikleri, isteğe bağlı olarak senin kendi Claude Code hesabını kullanır. Dosyalarına erişim vermez.
-- Taşıma, gönderme, silme ve ekleme gibi yan etkisi olan her eylem önce önizleme gösterir ve onayını ister.
+- **Organize** — tidies your Desktop and Downloads into folders by rules. Always shows a preview first, **never deletes anything**, and every move can be undone.
+- **Search** — file names, file contents (PDF, Office, text in images via OCR) and your notes. Installed apps are found too ("calc" → Calculator).
+- **Vault** — personal files live in an AES-256 encrypted space. **Share mode** (⌃⇧H) hides sensitive content during screen sharing; on macOS it turns on automatically when you start sharing.
+- **Notes** — Apple Notes on macOS, plain Markdown files on Windows. Scratchpad (⌃N) and AI clean-up.
+- **Mail and Calendar** (macOS) — read, reply and join meetings without leaving Daypad.
+- **Terminal** — built-in, with split panes (⌘D / ⌘⇧D) and snippets (⌃Space).
+- **Assistant** — to-dos, morning brief, weekly summary, Turkish ↔ English translation. Any action that changes something is shown first and runs only after you confirm.
+- **Add-ons** — Slack notifications and a music mini player (Spotify / Music), only if you turn them on.
+- **AI is optional** — Claude Code, an Anthropic / OpenAI / Gemini API key, or a model running on your own computer (Ollama, LM Studio). Everything else works without AI.
+- **Languages** — Turkish and English.
 
-## Gereksinimler
-- macOS 12 veya üstü.
-- Apple Komut Satırı Araçları (`xcode-select --install`). Python ve Swift derleyicisi bunlarla gelir.
-- İsteğe bağlı:
-  - [Claude Code](https://docs.claude.com/claude-code): yapay zekâ özellikleri için.
-  - Google Chrome: site ikonları ve adres önerileri için.
+| Platform | Status |
+|---|---|
+| **macOS 12+** | Full feature set |
+| **Windows 10 / 11** | Preview: organize, search, vault, notes, terminal (PowerShell), to-dos, assistant, AI. Mail, Calendar, Slack and music are not available yet |
+| Linux | Experimental, run from source |
 
-## Kurulum
+---
+
+## Install
+
+### macOS
 ```bash
-unzip Daypad-*.zip && cd Daypad-*/
+git clone https://github.com/kubrakus/daypad.git
+cd daypad
 ./install.sh
 ```
-Kurulum betiği:
-1. Daypad'i `~/.daypad` klasörüne kopyalar.
-2. Yardımcı araçları derler.
-3. `~/Applications/Daypad.app` uygulamasını oluşturur.
-4. İstersen Daypad'i oturum açılışında başlatır.
-5. Uygulamayı açar.
+Or download the repository as ZIP (**Code › Download ZIP**), unzip it and run `./install.sh` inside the folder.
 
-İlk açılışta **kurulum sihirbazı** seni karşılar:
-1. Dil, adın ve avatarın.
-2. Renk ve tema.
-3. Adresler ve kısayollar.
-4. Yapay zekâ: Claude Code, API anahtarıyla Anthropic / OpenAI / Gemini ya da bilgisayarında çalışan bir model (Ollama, LM Studio).
-5. Uygulamaların: bilgisayarında bulunan Posta, Takvim, Slack ve Spotify/Müzik'i Daypad'e eklemek isteyip istemediğini sorar.
-6. İzinler ve gizlilik.
+The installer:
+1. Asks for **Apple Command Line Tools** if they are missing (they provide Python and the Swift compiler). Install them, then run `./install.sh` again.
+2. Copies Daypad to `~/.daypad` and builds its small helpers (text extraction / OCR, app icons, calendar).
+3. Builds the app at `~/Applications/Daypad.app`.
+4. Asks whether Daypad should start in the background when you log in.
+5. Opens Daypad. The **welcome wizard** walks you through language, name, colors, links, AI and the apps it found on your Mac.
 
-Kurulu uygulamaları ayrıca eklemen gerekmez: üstteki arama tümünü bulur (ör. "hesap" → Hesap Makinesi).
+**⌥Space** shows or hides Daypad from anywhere. To keep it in the Dock: right-click the icon › Options › Keep in Dock.
 
-Bunların tümünü sonradan **Ayarlar** ve **Bağlantılar** ekranlarından değiştirebilirsin.
+### Windows
+1. Download **`Daypad-Setup.exe`** from the [Releases](https://github.com/kubrakus/daypad/releases) page.
+2. Run it. It installs for your user only and **does not need administrator rights**.
+3. Windows may show **"Windows protected your PC"** (SmartScreen) because the installer is not code-signed yet: click **More info › Run anyway**.
 
-**⌥Space** her yerden Daypad'i gösterir ya da gizler. Dock'ta tutmak için ikona sağ tıklayıp Seçenekler › Dock'ta Tut'u seç.
+Daypad uses Microsoft Edge WebView2, which comes with Windows 10 and 11.
 
-## İzinler (macOS sorar ya da Ayarlar'dan verilir)
-| Özellik | İzin |
+---
+
+## After installing: things you set up by hand
+
+Daypad only reads what you allow. macOS and Windows ask for these permissions themselves; this list is here so nothing surprises you.
+
+### macOS
+| For | What to do |
 |---|---|
-| Posta, Slack bildirimleri | Sistem Ayarları › Gizlilik › **Tam Disk Erişimi** › Daypad'i çalıştıran uygulama |
-| Takvim / toplantılar | İlk kullanımda “Daypad Takvim” erişim ister |
-| Apple Notes | İlk kullanımda Otomasyon izni ister |
+| **Mail, Slack notifications** | System Settings › Privacy & Security › **Full Disk Access** › turn on **Daypad**. If it is not in the list, click **+** and add `~/Applications/Daypad.app`. Then quit Daypad (menu bar › Quit) and open it again. |
+| **Notes, Mail, Spotify / Music, iTerm** | The first time you use them, macOS asks *"Daypad wants to control …"* → **Allow**. If you clicked Don't Allow: System Settings › Privacy & Security › **Automation** › Daypad. |
+| **Calendar** | The first time, *"Daypad Takvim"* asks for calendar access → **Allow**. Later: Privacy & Security › **Calendars**. |
+| **Notifications** | Allow Daypad notifications when asked (System Settings › Notifications › Daypad). |
+| **AI (optional)** | Either install [Claude Code](https://docs.claude.com/claude-code) and sign in once with `claude`, or open **Connections › AI** in Daypad and add an API key (stored in the macOS Keychain) or a local model address. |
+| **Add-ons** | Slack, Music, Mail and Calendar can be turned on or off in **Settings › Add-ons**. |
 
-## Eklentiler
-Slack, Müzik, Posta ve Takvim birer eklentidir. Kapalı bir eklenti ne arayüzde görünür ne de arka planda çalışır. **Ayarlar › Eklentiler**'den açıp kapatabilirsin.
+### Windows
+| For | What to do |
+|---|---|
+| **First launch** | If SmartScreen appears: **More info › Run anyway** (see above). |
+| **Notifications** | Settings › System › Notifications › allow Daypad. |
+| **AI (optional)** | **Connections › AI** in Daypad: add an API key (stored in Windows Credential Manager) or a local model address such as Ollama's `http://localhost:11434/v1`. |
+| **Start with Windows** | Choose "Start at sign-in" in the installer, or add a shortcut to the Startup folder later. |
 
-## Kaldırma
-1. Uygulamayı Çöp'e at: `~/Applications/Daypad.app`.
-2. Oturum açılışında başlatmayı kapat: `~/.daypad/install-app.sh --uninstall-login`.
-3. Kodu kaldırmak için `~/.daypad` klasörünü sil.
-4. Verilerini (ayarlar, notlar dizini, kasa) de kaldırmak istersen `~/Library/Application Support/Daypad` klasörünü sil. Kasa `~/Daypad/Kasa.sparsebundle` dosyasındadır.
+---
 
-## Geliştiren
-Daypad, [Kübra Kuş](https://github.com/kubrakus) tarafından geliştirildi.
+## Where your data lives
+Nothing leaves your computer unless you use an online AI provider or Gmail.
 
-## Lisans
-[Apache License 2.0](LICENSE). Kullanabilir, değiştirebilir ve dağıtabilirsin. Dağıttığın ya da türettiğin her sürümde `LICENSE` ve `NOTICE` dosyalarını, içlerindeki atıfla birlikte korumalısın. Paketle gelen üçüncü taraf yazılımlar `THIRD_PARTY_NOTICES.txt` dosyasında listelidir.
+| | macOS | Windows |
+|---|---|---|
+| Settings, search index | `~/Library/Application Support/Daypad` | `%APPDATA%\Daypad` |
+| Organized files | `~/Daypad` | `%USERPROFILE%\Daypad` |
+| Notes | Apple Notes | `%USERPROFILE%\Daypad\Notlar` (Markdown files) |
+| Vault | `~/Daypad/Kasa.sparsebundle` (encrypted disk image) | `%USERPROFILE%\Daypad\Kasa.dpvault` (each file encrypted separately) |
+| App | `~/.daypad`, `~/Applications/Daypad.app` | `%LOCALAPPDATA%\Programs\Daypad` |
+
+## Privacy
+- Daypad runs a small local server bound to `127.0.0.1`, protected by an access token. It is not reachable from other computers.
+- **Nothing is deleted.** Moves are previewed and can be undone. Deleted notes go to a trash folder you can restore from.
+- Before any text is sent to an AI provider, values that look like passwords or tokens are replaced with `[gizli]`. The AI never gets access to your files and cannot run commands.
+- API keys are kept in the macOS Keychain or Windows Credential Manager, never in plain files.
+
+## Uninstall
+- **macOS:** delete `~/Applications/Daypad.app`, run `~/.daypad/install-app.sh --uninstall-login` to stop starting at login, then delete `~/.daypad`.
+- **Windows:** Settings › Apps › Daypad › Uninstall.
+- Your data (settings, notes, vault, organized files) is **never removed automatically**. Delete the folders listed above yourself if you want to.
+
+## Translating
+The interface is written in Turkish. Other languages live in `ui/i18n/<language>.json` (`"Turkish text": "translation"`). To add a language, copy `en.json`, translate the values and open a pull request.
+
+## Building from source
+- **macOS:** `./install.sh` (no extra packages; uses the system Python).
+- **Windows:** `pip install -r packaging/windows/requirements.txt`, then `python packaging/windows/desktop.py`. Every push to `main` builds and tests the Windows installer in GitHub Actions (`.github/workflows/windows.yml`).
+
+## Author
+Daypad is developed by [Kübra Kuş](https://github.com/kubrakus).
+
+## License
+[Apache License 2.0](LICENSE). You may use, change and distribute it. Any redistribution or derived work must keep the `LICENSE` and `NOTICE` files, including the attribution. Bundled third-party software is listed in `THIRD_PARTY_NOTICES.txt`.
