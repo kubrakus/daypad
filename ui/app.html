@@ -2403,16 +2403,30 @@ function localAiHTML(L, pre){
   if(!L) return '<div class="hint">yükleniyor…</div>';
   const cur=L.current||{}, P=L.pull||{};
   let h=`<p class="hint" style="margin:0 0 6px">🔒 Model bu bilgisayarda çalışır; yazdıkların (e-posta özetleri dahil) hiçbir hesaba gönderilmez. Bellek: <b>${L.ram_gb||'?'} GB</b></p>`;
-  if(L.running.length) h+=L.running.map(r=>`<div class="fld"><span>${esc(r.name)} çalışıyor</span>${r.models.length?r.models.map(m=>`<label class="hv" style="align-items:center"><input type="radio" name="${pre}LM" data-b="${esc(r.base_url)}" value="${esc(m)}" ${cur.base_url===r.base_url&&cur.model===m?'checked':''}><div><b data-noi18n>${esc(m)}</b></div></label>`).join(''):'<small class="hint">Model yok — aşağıdan indirebilirsin.</small>'}</div>`).join('');
+  if(L.running.length) h+=L.running.map(r=>`<div class="fld"><span>${esc(r.name)} çalışıyor</span>${r.auth?'<small class="hint">çalışıyor ama API anahtarı istiyor — anahtarı Bağlantılar › Yapay zekâ › OpenAI uyumlu servis\'e ekle</small>':r.models.length?r.models.map(m=>`<label class="hv" style="align-items:center"><input type="radio" name="${pre}LM" data-b="${esc(r.base_url)}" value="${esc(m)}" ${cur.base_url===r.base_url&&cur.model===m?'checked':''}><div><b data-noi18n>${esc(m)}</b></div></label>`).join(''):'<small class="hint">Model yok — aşağıdan indirebilirsin.</small>'}</div>`).join('');
   else if(L.ollama_installed) h+=`<div style="margin:6px 0"><button class="btn sm pri" id="${pre}LStart">Ollama'yı başlat</button></div>`;
   else h+=`<div style="margin:6px 0"><button class="btn sm pri" id="${pre}LInst">Ollama'yı kur</button> <small class="hint">${L.can_install?`resmi paket (${esc(L.installer)}) ile`:'resmi indirme sayfası açılır'}</small></div>`;
   const ol=L.running.find(r=>r.name==='Ollama');
   if(ol||L.ollama_installed){
     h+=`<div class="fld"><span>Model indir (Ollama)</span>${L.models.map(m=>`<label class="hv" style="align-items:center"><input type="radio" name="${pre}LD" value="${esc(m.id)}" ${m.id===L.recommended?'checked':''} ${ol?.models.some(x=>x.startsWith(m.id))?'disabled':''}><div style="flex:1"><b>${esc(m.name)}</b> <small>${m.size_gb} GB · ${esc(m.note)}${m.id===L.recommended?' · <b>önerilen</b>':''}${ol?.models.some(x=>x.startsWith(m.id))?' · indirildi':''}${L.ram_gb && L.ram_gb<m.min_ram?' · bu bilgisayar için ağır':''}</small></div></label>`).join('')}
-      ${P.running?`<div class="pbar"><i style="width:${P.total?Math.round(P.done/P.total*100):3}%"></i></div><small class="hint">${esc(P.model)} · ${esc(P.status)} ${P.total?Math.round(P.done/P.total*100)+'%':''}</small>`
-        :`<button class="btn sm" id="${pre}LPull">İndir ve kullan</button>${P.error?` <small style="color:var(--bad)">${esc(P.error)}</small>`:''}`}</div>`;
+      ${P.running&&P.engine!=='omlx'?`<div class="pbar"><i style="width:${P.total?Math.round(P.done/P.total*100):3}%"></i></div><small class="hint">${esc(P.model)} · ${esc(P.status)} ${P.total?Math.round(P.done/P.total*100)+'%':''}</small>`
+        :`<button class="btn sm" id="${pre}LPull" ${P.running?'disabled':''}>İndir ve kullan</button>${P.error&&P.engine!=='omlx'?` <small style="color:var(--bad)">${esc(P.error)}</small>`:''}`}</div>`;
   }
-  h+=`<small class="hint">MLX sunucusu (mlx_lm.server, oMLX…) ya da LM Studio açıksa burada otomatik görünür; farklı bir adres için Bağlantılar › Yapay zekâ › OpenAI uyumlu servis.</small>`;
+  const O=L.omlx||{};
+  if(O.supported){
+    const om=L.running.find(r=>r.name==='oMLX');
+    h+=`<div class="fld" style="margin-top:10px"><span>oMLX <small class="hint">· Apple çipine özel MLX motoru, bu Mac'te genelde daha hızlı</small></span>`;
+    if(!om && !O.installed) h+=`<div style="margin:6px 0"><button class="btn sm" id="${pre}OInst">oMLX'i kur</button> <small class="hint">${O.can_install?'Homebrew ile (resmi paket)':'resmi indirme sayfası açılır'}</small></div>`;
+    else if(!om) h+=`<div style="margin:6px 0"><button class="btn sm pri" id="${pre}OStart">oMLX'i başlat</button></div>`;
+    if(om||O.installed){
+      const have=id=>(O.local||[]).includes(id)||om?.models.includes(id.split('/').pop());
+      h+=O.models.map(m=>`<label class="hv" style="align-items:center"><input type="radio" name="${pre}OD" value="${esc(m.id)}" ${m.id===O.recommended?'checked':''} ${have(m.id)?'disabled':''}><div style="flex:1"><b>${esc(m.name)}</b> <small>MLX · ${m.size_gb} GB · ${esc(m.note)}${m.id===O.recommended?' · <b>önerilen</b>':''}${have(m.id)?' · indirildi':''}${L.ram_gb && L.ram_gb<m.min_ram?' · bu bilgisayar için ağır':''}</small></div></label>`).join('')
+        +(P.running&&P.engine==='omlx'?`<div class="pbar"><i style="width:${P.total?Math.round(P.done/P.total*100):3}%"></i></div><small class="hint">${esc(P.model)} · ${esc(P.status)} ${P.total?Math.round(P.done/P.total*100)+'%':''}</small>`
+          :`<button class="btn sm" id="${pre}OPull" ${P.running?'disabled':''}>İndir ve kullan</button>${P.error&&P.engine==='omlx'?` <small style="color:var(--bad)">${esc(P.error)}</small>`:''}`);
+    }
+    h+=`</div>`;
+  }
+  h+=`<small class="hint">MLX sunucusu (mlx_lm.server…) ya da LM Studio açıksa burada otomatik görünür; farklı bir adres için Bağlantılar › Yapay zekâ › OpenAI uyumlu servis.</small>`;
   return h;
 }
 function localAiBind(L, pre, redraw){
@@ -2425,9 +2439,21 @@ function localAiBind(L, pre, redraw){
     const info=L.models.find(x=>x.id===m);
     modal('Model indirilsin mi?',`<p><b>${esc(info?.name||m)}</b> (${info?.size_gb||'?'} GB) indirilecek. İnternet hızına göre birkaç dakika sürer; bittiğinde asistan bu modeli kullanır.</p>`,[['Vazgeç',''],['İndir','pri',async()=>{
       try{ await api('/api/localai/pull',{model:m}); }catch(e){ return toast(e.message); }
-      const tick=async()=>{ const nl=await refresh(); if(!nl) return; if(nl.pull.running) return setTimeout(tick,1200);
-        if(nl.pull.status==='success'){ await api('/api/localai/use',{base_url:'http://127.0.0.1:11434/v1', model:m}); await loadLauncher(); toast('Model hazır — asistan artık yerel çalışıyor 🔒'); refresh(); } };
-      tick(); }]]); });
+      lpTick(refresh,'http://127.0.0.1:11434/v1',m); }]]); });
+  $('#'+pre+'OStart')?.addEventListener('click',async()=>{ toast('oMLX başlatılıyor…'); const r=await api('/api/localai/omlx/start',{}).catch(e=>({error:e.message})); if(r.error) toast(r.error); refresh(); });
+  $('#'+pre+'OInst')?.addEventListener('click',()=>modal('oMLX kurulsun mu?',`<p>${L.omlx.can_install?'oMLX, geliştiricisinin resmi Homebrew deposundan kurulacak (<code>brew tap jundot/omlx</code> + <code>brew install omlx</code>). Birkaç dakika sürebilir; internet gerekir.':'oMLX\'in resmi sürüm sayfası açılacak; oradaki .dmg dosyasını kurup buraya dönersin.'}</p><p class="hint">oMLX ücretsiz, açık kaynak (Apache 2.0) bir topluluk projesi; yalnızca Apple çipli Mac'te çalışır. Modeller bu bilgisayarda kalır.</p>`,
+    [['Vazgeç',''],['Kur','pri',async()=>{ toast('oMLX kuruluyor… (birkaç dakika)'); const r=await api('/api/localai/omlx/install',{}).catch(e=>({error:e.message})); toast(r.error?('Kurulamadı: '+r.error):r.opened?'İndirme sayfası açıldı; kurunca buraya dön':'oMLX kuruldu ✓'); refresh(); }]]));
+  $('#'+pre+'OPull')?.addEventListener('click',async()=>{ const m=$(`[name="${pre}OD"]:checked`)?.value; if(!m) return toast('Bir model seç');
+    const info=L.omlx.models.find(x=>x.id===m);
+    modal('Model indirilsin mi?',`<p><b>${esc(info?.name||m)}</b> (MLX, ${info?.size_gb||'?'} GB) Hugging Face'ten indirilip oMLX'in model klasörüne konacak. Bittiğinde asistan bu modeli kullanır.</p>`,[['Vazgeç',''],['İndir','pri',async()=>{
+      try{ await api('/api/localai/omlx/pull',{model:m}); }catch(e){ return toast(e.message); }
+      lpTick(refresh,`http://127.0.0.1:${L.omlx.port||8000}/v1`,m.split('/').pop()); }]]); });
+}
+function lpTick(refresh, base, model){
+  const tick=async()=>{ const nl=await refresh(); if(!nl) return; if(nl.pull.running) return setTimeout(tick,1200);
+    if(nl.pull.status==='success'){ await api('/api/localai/use',{base_url:base, model}); await loadLauncher(); toast('Model hazır — asistan artık yerel çalışıyor 🔒'); refresh(); }
+    else if(nl.pull.error) toast('İndirilemedi: '+nl.pull.error); };
+  tick();
 }
 
 /* ---------- KARSILAMA SIHIRBAZI ---------- */

@@ -1124,6 +1124,12 @@ class H(BaseHTTPRequestHandler):
                 return self._json(LAI.start())
             if p == "/api/localai/pull":
                 return self._json(LAI.pull(str(b.get("model", ""))))
+            if p == "/api/localai/omlx/install":
+                return self._json(LAI.omlx_install())
+            if p == "/api/localai/omlx/start":
+                return self._json(LAI.omlx_start())
+            if p == "/api/localai/omlx/pull":
+                return self._json(LAI.omlx_pull(str(b.get("model", ""))))
             if p == "/api/localai/use":
                 r = LAI.use(str(b.get("base_url", "")), str(b.get("model", "")))
                 return self._json(r)

@@ -1400,7 +1400,24 @@
 "Boo! İngilizce de korkutabilirim 🇬🇧": "Boo! I can scare in Turkish too 🇹🇷",
 "👻 Buu": "👻 Boo",
 "— hayaleti çağır (⌃⇧B ya da hayalete çift tıkla)": "— summon the ghost (⌃⇧B or double-click the ghost)",
-"İstediğin an: asistana “buuu” yaz, ⌃⇧B’ye bas ya da hayalete çift tıkla": "Anytime: type “boo” to the assistant, press ⌃⇧B or double-click the ghost"
+"İstediğin an: asistana “buuu” yaz, ⌃⇧B’ye bas ya da hayalete çift tıkla": "Anytime: type “boo” to the assistant, press ⌃⇧B or double-click the ghost",
+"Apple çipine özel MLX motoru, bu Mac'te genelde daha hızlı": "MLX engine built for Apple chips, usually faster on this Mac",
+"Homebrew ile (resmi paket)": "via Homebrew (official package)",
+"MLX sunucusu (mlx_lm.server…) ya da LM Studio açıksa burada otomatik görünür; farklı bir adres için Bağlantılar › Yapay zekâ › OpenAI uyumlu servis.": "An MLX server (mlx_lm.server…) or LM Studio shows up here automatically when running; for another address use Connections › AI › OpenAI-compatible service.",
+"oMLX başlatılıyor…": "Starting oMLX…",
+"oMLX kuruluyor… (birkaç dakika)": "Installing oMLX… (a few minutes)",
+"oMLX ücretsiz, açık kaynak (Apache 2.0) bir topluluk projesi; yalnızca Apple çipli Mac'te çalışır. Modeller bu bilgisayarda kalır.": "oMLX is a free, open-source (Apache 2.0) community project; it runs only on Macs with Apple chips. Models stay on this computer.",
+"oMLX'i başlat": "Start oMLX",
+"oMLX'i kur": "Install oMLX",
+"oMLX kurulsun mu?": "Install oMLX?",
+"oMLX kuruldu ✓": "oMLX installed ✓",
+"oMLX'in resmi sürüm sayfası açılacak; oradaki .dmg dosyasını kurup buraya dönersin.": "oMLX's official releases page will open; install the .dmg from there and come back.",
+"oMLX, geliştiricisinin resmi Homebrew deposundan kurulacak (": "oMLX will be installed from its developer's official Homebrew repository (",
+"çalışıyor ama API anahtarı istiyor — anahtarı Bağlantılar › Yapay zekâ › OpenAI uyumlu servis'e ekle": "running but asks for an API key — add the key under Connections › AI › OpenAI-compatible service",
+"İndirilemedi": "Couldn't download",
+"Kur": "Install",
+"👻 — hayaleti çağır (⌃⇧B ya da hayalete çift tıkla)": "👻 — summon the ghost (⌃⇧B or double-click the ghost)",
+"Buuu! 👻 Bildirimleri artık ben getiriyorum": "Booo! 👻 I'm bringing your notifications now"
 },
 "patterns": [
 [
@@ -2166,6 +2183,10 @@
 [
 "ve {0} altındaki klasör adları yapay zekâya (Claude Code) gönderilecek. Dosya içerikleri gönderilmez.",
 "and the folder names under {0} will be sent to the AI (Claude Code). File contents are not sent."
+],
+[
+"(MLX, {0} GB) Hugging Face'ten indirilip oMLX'in model klasörüne konacak. Bittiğinde asistan bu modeli kullanır.",
+"(MLX, {0} GB) will be downloaded from Hugging Face into oMLX's model folder. When it's done, the assistant uses this model."
 ]
 ]
 }
