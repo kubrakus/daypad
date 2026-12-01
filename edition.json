@@ -1,0 +1,49 @@
+{
+  "edition": "generic",
+  "org_name": "",
+  "ai_context": "a professional working with international colleagues",
+  "links": [
+    {
+      "name": "Gmail",
+      "url": "https://mail.google.com",
+      "kw": "mail",
+      "tpl": "https://mail.google.com/mail/u/0/#search/{q}",
+      "group": "Google & Ofis"
+    },
+    {
+      "name": "Google Takvim",
+      "url": "https://calendar.google.com",
+      "kw": "cal",
+      "group": "Google & Ofis"
+    },
+    {
+      "name": "Google Drive",
+      "url": "https://drive.google.com",
+      "kw": "drive",
+      "tpl": "https://drive.google.com/drive/search?q={q}",
+      "group": "Google & Ofis"
+    },
+    {
+      "name": "GitHub",
+      "url": "https://github.com",
+      "kw": "gh",
+      "tpl": "https://github.com/search?q={q}",
+      "group": "Geliştirme"
+    },
+    {
+      "name": "Claude",
+      "url": "https://claude.ai",
+      "kw": "cl",
+      "tpl": "https://claude.ai/new?q={q}",
+      "group": "Yapay zekâ"
+    },
+    {
+      "name": "ChatGPT",
+      "url": "https://chatgpt.com",
+      "kw": "gpt",
+      "tpl": "https://chatgpt.com/?q={q}",
+      "group": "Yapay zekâ"
+    }
+  ],
+  "links_checked": false
+}

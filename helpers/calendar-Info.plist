@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>app.daypad.calendar</string>
+  <key>CFBundleName</key><string>Daypad Takvim</string>
+  <key>CFBundleDisplayName</key><string>Daypad Takvim</string>
+  <key>CFBundleExecutable</key><string>calendar</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSUIElement</key><true/>
+  <key>NSCalendarsFullAccessUsageDescription</key><string>Daypad bugünkü toplantılarını ve Meet bağlantılarını göstermek için takvimini okur (değişiklik yapmaz).</string>
+  <key>NSCalendarsUsageDescription</key><string>Daypad bugünkü toplantılarını göstermek için takvimini okur.</string>
+</dict></plist>

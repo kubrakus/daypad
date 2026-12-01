@@ -1,0 +1,43 @@
+{
+  "_aciklama": "Varsayilan (genel) kurallar. Kisisellestirmek icin bu dosyayi ~/Library/Application Support/Daypad/rules.json olarak kopyalayip duzenle; o dosya varsa bu dosya kullanilmaz. Kurallar yukaridan asagi denenir, ilk eslesen kazanir. 'name' regex'leri Turkce harfleri sadelestirilmis (i,s,g,u,o,c) kucuk harf dosya adina uygulanir. Hicbir kural dosya silmez. 'Kisisel' kategorisi (ayarlardan degistirilebilir) sifreli Kasa'ya gider.",
+  "dest_root": "~/Daypad",
+  "sources": ["~/Desktop", "~/Downloads"],
+  "recent_guard_hours": 2,
+  "ignore_names": ["^\\.ds_store$", "^\\.localized$", "\\.crdownload$", "\\.download$", "\\.part$"],
+  "protected": [],
+
+  "folders": {
+    "rules": [
+      {"to": "Kurulum", "name": ["\\.app$"]}
+    ]
+  },
+
+  "rules": [
+    {"to": "Gecici/Office-Kilit-Dosyalari", "name": ["^~\\$"]},
+
+    {"to": "Kisisel/CV-Ozgecmis", "name": ["\\bcv\\b", "_cv[._]", "resume", "ozgecmis", "curriculum"]},
+    {"to": "Kisisel/Kimlik-Belgeleri", "name": ["kimlik", "pasaport", "passport", "ehliyet", "nufus", "id.?card"]},
+    {"to": "Kisisel/Sozlesmeler", "name": ["sozlesme", "contract", "agreement"]},
+    {"to": "Kisisel/Faturalar-Makbuzlar", "name": ["^invoice", "fatura", "receipt", "makbuz", "dekont", "alindi", "order-summary"]},
+    {"to": "Kisisel/Guvenlik", "name": ["backup.?codes?", "recovery.?codes?", "kurtarma"]},
+    {"to": "Kisisel/Saglik", "name": ["tahlil", "recete", "rapor.*saglik", "e-nabiz"]},
+
+    {"to": "Kurulum", "ext": ["dmg", "pkg", "msi", "exe"]},
+    {"to": "Kurulum", "name": ["installer\\.zip$", "setup.*\\.zip$"]},
+
+    {"to": "Medya/Ekran-Goruntuleri", "name": ["^screenshot", "^ekran resmi", "^ekran goruntusu", "^screen shot"]},
+    {"to": "Medya/Fotograflar", "name": ["^img_", "^whatsapp image", "^photo", "^dsc"]},
+    {"to": "Medya/Fotograflar", "ext": ["jpg", "jpeg", "heic", "raw", "cr2", "nef"]},
+    {"to": "Medya/Videolar", "ext": ["mp4", "mov", "m4v", "avi", "mkv", "webm"]},
+    {"to": "Medya/Muzik", "ext": ["mp3", "m4a", "wav", "flac", "aac"]},
+    {"to": "Medya/Gorseller", "ext": ["webp", "png", "gif", "svg", "bmp", "tiff"]},
+
+    {"to": "Belgeler/PDF", "ext": ["pdf"]},
+    {"to": "Belgeler/Metin", "ext": ["doc", "docx", "pages", "odt", "rtf", "txt", "md"]},
+    {"to": "Belgeler/Tablolar", "ext": ["xls", "xlsx", "numbers", "ods", "csv", "tsv"]},
+    {"to": "Belgeler/Sunumlar", "ext": ["ppt", "pptx", "key", "odp"]},
+
+    {"to": "Kod-ve-Veri", "ext": ["json", "yml", "yaml", "xml", "sql", "py", "js", "ts", "sh", "go", "ipynb", "html"]},
+    {"to": "Arsiv/Zipler", "ext": ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2"]}
+  ]
+}

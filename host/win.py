@@ -1,0 +1,182 @@
+"""Windows uygulamasi — yalnizca standart kutuphane (ctypes, winreg, os.startfile).
+
+  * Gizli bilgiler: Windows Kimlik Bilgisi Yoneticisi (Credential Manager, CredWrite/CredRead)
+  * Bildirim: Windows bildirimi (PowerShell + Windows.UI.Notifications)
+  * Uygulamalar: Baslat menusu kisayollari (.lnk)
+"""
+import ctypes
+import os
+import subprocess
+from ctypes import wintypes
+from pathlib import Path
+
+from .term_win import AVAILABLE as _TERM_OK
+from .term_win import spawn_terminal  # noqa: F401
+from .vault_win import AVAILABLE as _VAULT_OK
+from .vault_win import Vault  # noqa: F401  (Daypad'in kendi sifreli kasasi)
+
+NAME = "win"
+CAPS = {"apple_notes": False, "apple_mail": False, "apple_calendar": False, "iterm": False, "media": False,
+        "vault": _VAULT_OK, "terminal": _TERM_OK, "screen_share_detect": False, "ocr": False, "slack_notifications": False}
+
+CREATE_NO_WINDOW = 0x08000000
+START_MENUS = [Path(os.environ.get("ProgramData", r"C:\ProgramData")) / r"Microsoft\Windows\Start Menu\Programs",
+               Path(os.environ.get("APPDATA", str(Path.home() / "AppData/Roaming"))) / r"Microsoft\Windows\Start Menu\Programs"]
+
+
+def _run(args, **kw):
+    return subprocess.run(args, capture_output=True, creationflags=CREATE_NO_WINDOW, **kw)
+
+
+def open_path(p):
+    os.startfile(str(p))  # noqa: S606 — kullanicinin sectigi dosya, varsayilan uygulamada
+
+
+def reveal(p):
+    _run(["explorer", "/select,", str(Path(p))])
+
+
+def open_url(u):
+    os.startfile(str(u))  # http(s), slack:, spotify: ... kayitli protokol isleyicisiyle acilir
+
+
+def open_app(path_or_name, background=False):
+    p = str(path_or_name)
+    if os.path.exists(p):
+        os.startfile(p)
+        return
+    for a in installed_apps():
+        if a["name"].lower() == p.lower():
+            os.startfile(a["path"])
+            return
+    raise FileNotFoundError(f"uygulama bulunamadı: {p}")
+
+
+def open_settings(pane_url):
+    """pane_url: ms-settings:privacy-... gibi bir adres."""
+    os.startfile(pane_url)
+
+
+_PS_TOAST = r'''
+[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
+$t = [System.Security.SecurityElement]::Escape($env:DP_TITLE)
+$b = [System.Security.SecurityElement]::Escape($env:DP_TEXT)
+$x = New-Object Windows.Data.Xml.Dom.XmlDocument
+$x.LoadXml("<toast><visual><binding template='ToastGeneric'><text>$t</text><text>$b</text></binding></visual></toast>")
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Daypad').Show([Windows.UI.Notifications.ToastNotification]::new($x))
+'''
+
+
+def notify(title, text, subtitle="", sound=False):
+    # metin komut satirina degil ortam degiskenine konur (tirnak/enjeksiyon sorunu olmasin)
+    env = dict(os.environ, DP_TITLE=str(title), DP_TEXT=(f"{subtitle} — " if subtitle else "") + str(text))
+    try:
+        _run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _PS_TOAST], env=env, timeout=15)
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------- gizli bilgiler (Credential Manager)
+
+class _CRED(ctypes.Structure):
+    _fields_ = [("Flags", wintypes.DWORD), ("Type", wintypes.DWORD), ("TargetName", wintypes.LPWSTR),
+                ("Comment", wintypes.LPWSTR), ("LastWritten", wintypes.FILETIME), ("CredentialBlobSize", wintypes.DWORD),
+                ("CredentialBlob", ctypes.POINTER(ctypes.c_ubyte)), ("Persist", wintypes.DWORD),
+                ("AttributeCount", wintypes.DWORD), ("Attributes", ctypes.c_void_p), ("TargetAlias", wintypes.LPWSTR),
+                ("UserName", wintypes.LPWSTR)]
+
+
+_CRED_TYPE_GENERIC, _CRED_PERSIST_LOCAL_MACHINE = 1, 2
+
+
+def _adv():
+    a = ctypes.WinDLL("advapi32", use_last_error=True)
+    a.CredWriteW.argtypes = [ctypes.POINTER(_CRED), wintypes.DWORD]
+    a.CredReadW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.POINTER(ctypes.POINTER(_CRED))]
+    a.CredDeleteW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD]
+    a.CredFree.argtypes = [ctypes.c_void_p]
+    return a
+
+
+def _target(service, account):
+    return f"{service}/{account}" if account else service
+
+
+def secret_set(service, account, value, label=None):
+    blob = value.encode("utf-16-le")
+    buf = (ctypes.c_ubyte * len(blob)).from_buffer_copy(blob)
+    c = _CRED(Type=_CRED_TYPE_GENERIC, TargetName=_target(service, account), Comment=label or service,
+              CredentialBlobSize=len(blob), CredentialBlob=ctypes.cast(buf, ctypes.POINTER(ctypes.c_ubyte)),
+              Persist=_CRED_PERSIST_LOCAL_MACHINE, UserName=account or service)
+    if not _adv().CredWriteW(ctypes.byref(c), 0):
+        raise RuntimeError("Kimlik Bilgisi Yöneticisi'ne kaydedilemedi")
+    return True
+
+
+def secret_get(service, account=None):
+    adv, p = _adv(), ctypes.POINTER(_CRED)()
+    if not adv.CredReadW(_target(service, account), _CRED_TYPE_GENERIC, 0, ctypes.byref(p)):
+        return ""
+    try:
+        c = p.contents
+        return bytes(c.CredentialBlob[:c.CredentialBlobSize]).decode("utf-16-le")
+    finally:
+        adv.CredFree(p)
+
+
+def secret_exists(service, account=None):
+    return bool(secret_get(service, account))
+
+
+def secret_delete(service, account=None):
+    _adv().CredDeleteW(_target(service, account), _CRED_TYPE_GENERIC, 0)
+    return True
+
+
+# ---------------------------------------------------------------- uygulamalar
+
+def installed_apps():
+    seen, apps = set(), []
+    for root in START_MENUS:
+        if not root.exists():
+            continue
+        for lnk in root.rglob("*.lnk"):
+            n = lnk.stem
+            low = n.lower()
+            if low in seen or any(w in low for w in ("uninstall", "kaldır", "readme", "help", "yardım")):
+                continue
+            seen.add(low)
+            apps.append({"name": n, "path": str(lnk), "uses": 0})
+    return apps
+
+
+def is_app(path):
+    return str(path).lower().endswith((".lnk", ".exe")) and os.path.exists(path)
+
+
+def app_installed(name):
+    return any(a["name"].lower() == name.lower() or a["name"].lower().startswith(name.lower() + " ")
+               for a in installed_apps())
+
+
+def app_icon(path, out, size, helper=None):
+    return False  # simge yerine arayuz bas harf rozetini gosterir
+
+
+def user_full_name():
+    """Windows hesabindaki gorunen ad (GetUserNameExW, NameDisplay=3)."""
+    try:
+        n = wintypes.DWORD(0)
+        f = ctypes.windll.secur32.GetUserNameExW
+        f(3, None, ctypes.byref(n))
+        buf = ctypes.create_unicode_buffer(n.value)
+        if f(3, buf, ctypes.byref(n)):
+            return buf.value
+    except Exception:
+        pass
+    return os.environ.get("USERNAME", "")
+
+
+def backup_exclude(path):
+    pass  # Windows Dosya Gecmisi icin kullaniciya ait bir haric tutma API'si yok
