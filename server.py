@@ -106,7 +106,9 @@ def safe_path(p):
     if rp.startswith("/Volumes/"):
         raise PermissionError("kasa kilitli")
     # ev dizini + isletim sisteminin bildirdigi Masaustu/Indirilenler/Belgeler (baska diske tasinmis olabilir)
-    if not (_under(rp, HOME) or any(_under(rp, os.path.realpath(d)) for d in D.user_dirs().values())):
+    if any(_under(rp, os.path.realpath(d)) for d in D.user_dirs().values()):
+        return rp
+    if not _under(rp, HOME):
         raise PermissionError("ev dizini disi")
     if _under(rp, os.path.join(HOME, "Library")) or _under(rp, os.path.join(HOME, "AppData")):
         raise PermissionError("Library erisime kapali")
