@@ -104,6 +104,9 @@ import winmail as WM  # noqa: E402
 check(H.CAPS["calendar"] and H.CAPS["slack"], "takvim aboneligi ve Slack destekleniyor")
 check(H.CAPS["music"], "ortak medya kontrolleri (winrt) yuklu")
 check(isinstance(WM.available(), bool), f"Outlook kontrolu hatasiz (kurulu: {WM.available()})")
+off = api("/api/mail")
+check(off.get("state") == "disabled", "kapali Posta eklentisine istek islenmiyor")
+api("/api/settings", {"addons": {"mail": True, "calendar": True}})  # kullanici eklentileri acti
 m = api("/api/mail")
 check(m.get("state") in ("ok", "mail_setup"), f"/api/mail: {m.get('state')} {m.get('reason', '')}")
 check(isinstance(MED.now(), dict), f"muzik: su an calan sorgusu hatasiz ({MED.now().get('running')})")
