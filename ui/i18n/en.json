@@ -1383,7 +1383,13 @@
 "İndir ve kullan": "Download and use",
 "İndirme sayfası açıldı; kurunca buraya dön": "Download page opened; come back after installing",
 "“Internal Integration Secret”i buraya yapıştır": "Paste the “Internal Integration Secret” here",
-"🔒 Model bu bilgisayarda çalışır; yazdıkların (e-posta özetleri dahil) hiçbir hesaba gönderilmez. Bellek": "🔒 The model runs on this computer; what you write (including email summaries) is sent to no account. Memory"
+"🔒 Model bu bilgisayarda çalışır; yazdıkların (e-posta özetleri dahil) hiçbir hesaba gönderilmez. Bellek": "🔒 The model runs on this computer; what you write (including email summaries) is sent to no account. Memory",
+"Hayalet bildirimi 👻": "Ghost notification 👻",
+"Önemli bir bildirimde hayalet ekranı süzülerek geçer (en fazla 2 dakikada bir)": "On important notifications the ghost glides across the screen (at most every 2 minutes)",
+"Hayalet sesi": "Ghost sound",
+"Hafif bir “uuuh” — ekran paylaşım modunda çalmaz": "A soft “ooooh” — never plays in screen-sharing mode",
+"👻 Dene": "👻 Try it",
+"Buuu… şaka şaka, sadece bildirim getirdim 👻": "Boo… just kidding, I only brought a notification 👻"
 },
 "patterns": [
 [

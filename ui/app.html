@@ -92,6 +92,10 @@ main{flex:1;min-width:0;overflow:hidden;display:flex;flex-direction:column}
 .kwref div{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:default;user-select:text}
 .kwref kbd{font:600 11.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-width:28px;text-align:center;padding:1px 6px;border-radius:5px;background:var(--surface2);border:1px solid var(--line);border-bottom-width:2px;color:var(--ink)}
 .pbar{height:6px;border-radius:4px;background:var(--surface2);overflow:hidden;margin:6px 0 2px}.pbar i{display:block;height:100%;background:var(--acc);transition:width .4s}
+.gh-fly{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;filter:drop-shadow(0 10px 18px rgba(40,30,80,.28))}
+.gh-fly svg{width:100%;height:100%;overflow:visible}
+.gh-mist{position:fixed;inset:0;z-index:9998;pointer-events:none;background:linear-gradient(100deg,transparent 0%,rgba(236,240,255,.0) 20%,rgba(236,240,255,.55) 45%,rgba(255,255,255,.7) 55%,rgba(236,240,255,.35) 70%,transparent 90%);backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px);-webkit-mask-image:linear-gradient(100deg,transparent 5%,#000 35%,#000 65%,transparent 95%);mask-image:linear-gradient(100deg,transparent 5%,#000 35%,#000 65%,transparent 95%)}
+:root[data-theme="dark"] .gh-mist{background:linear-gradient(100deg,transparent 0%,rgba(190,200,255,.0) 20%,rgba(190,200,255,.22) 45%,rgba(220,225,255,.3) 55%,rgba(190,200,255,.14) 70%,transparent 90%)}
 .hpill.hgo{cursor:pointer;transition:background .15s}.hpill.hgo:hover{background:rgba(255,255,255,.28)}
 .hcta{margin-left:auto;background:rgba(255,255,255,.96);color:#1c1f26;border-radius:16px;padding:16px 18px;min-width:260px;box-shadow:0 8px 22px rgba(0,0,0,.15)}
 .hcta .n{font-size:30px;font-weight:800;letter-spacing:-.02em;color:color-mix(in srgb,var(--acc) 82%,#000)}
@@ -2218,7 +2222,10 @@ async function renderSettings(){
     <section class="scard"><h3>${ico('note')} Asistan</h3>
       <label class="fld"><span>Asistanının adı</span><input class="tin" id="sAName" value="${esc(st.assistant.name)}"></label>
       ${toggle('sAOn','Asistanı göster','Sağ altta, seçtiğin avatarla',st.assistant.enabled)}
-      ${toggle('sAChat','Konuşkan olsun','Ara sıra ipucu ve hatırlatma baloncukları',st.assistant.chatty)}</section>
+      ${toggle('sAChat','Konuşkan olsun','Ara sıra ipucu ve hatırlatma baloncukları',st.assistant.chatty)}
+      ${st.profile.avatar==='ghost'?`${toggle('sGhFx','Hayalet bildirimi 👻','Önemli bir bildirimde hayalet ekranı süzülerek geçer (en fazla 2 dakikada bir)',st.assistant.ghost_fx!==false)}
+      ${toggle('sGhSnd','Hayalet sesi','Hafif bir “uuuh” — ekran paylaşım modunda çalmaz',st.assistant.ghost_sound!==false)}
+      <button class="btn sm" id="sGhTry" style="margin-top:6px">👻 Dene</button>`:''}</section>
     <section class="scard"><h3>${ico('shield')} Gizlilik ve Kasa</h3>
       ${toggle('sShare','Ekran paylaşımı modu','Kısayol ⌃⇧H · kasayı kilitler, gizli içerikleri örter',P.share_mode)}
       ${toggle('sBlur','Paylaşımda not içeriklerini bulanıklaştır','',P.blur_notes)}
@@ -2256,13 +2263,16 @@ async function renderSettings(){
   const deb={}; const later=(k,fn)=>{ clearTimeout(deb[k]); deb[k]=setTimeout(fn,350); };
   $('#sName').oninput=e=>later('n',()=>saveSettings({profile:{name:e.target.value.trim()}}));
   $('#sAName').oninput=e=>later('a',()=>saveSettings({assistant:{name:e.target.value.trim()||'Asistan'}}));
-  bindAvatarGrid('sAv', async patch=>{ await saveSettings({profile:patch}); renderSettings(); bubble(`Yeni halim nasıl? ${patch.avatar==='frog'?'Ribbit! 🐸':'✨'}`,3000,true); hop(); });
+  bindAvatarGrid('sAv', async patch=>{ await saveSettings({profile:patch}); renderSettings(); bubble(`Yeni halim nasıl? ${patch.avatar==='frog'?'Ribbit! 🐸':patch.avatar==='ghost'?'Buuu! 👻 Bildirimleri artık ben getiriyorum':'✨'}`,3000,true); hop(); });
   bindAccent('sAcc', c=>later('c',async()=>{ await saveSettings({theme:{accent:c}}); $$('#sAcc .sw').forEach(x=>x.classList.toggle('on',x.dataset.c===c)); }));
   bindSeg('sMode', v=>saveSettings({theme:{mode:v}}));
   for(const id of ['sLang','sLangTop']) bindSeg(id, async v=>{ if(v===I18N.lang) return; await saveSettings({lang:v}); reloadPage(); }); bindSeg('sHero', v=>saveSettings({theme:{hero:v}}));
   bindSeg('sLock', v=>saveSettings({privacy:{auto_lock_min:+v}}));
   $('#sAOn').onchange=e=>saveSettings({assistant:{enabled:e.target.checked}});
   $('#sAChat').onchange=e=>saveSettings({assistant:{chatty:e.target.checked}});
+  $('#sGhFx')?.addEventListener('change',e=>saveSettings({assistant:{ghost_fx:e.target.checked}}));
+  $('#sGhSnd')?.addEventListener('change',e=>saveSettings({assistant:{ghost_sound:e.target.checked}}));
+  $('#sGhTry')?.addEventListener('click',()=>ghostSwoop(()=>{ const b=$('#asstBubble'); b.textContent='Buuu… şaka şaka, sadece bildirim getirdim 👻'; b.classList.add('on'); clearTimeout(A.bt); A.bt=setTimeout(()=>b.classList.remove('on'),4000); },{force:true}));
   $('#sShare').onchange=()=>toggleShare();
   $('#sRecent').onchange=e=>saveSettings({privacy:{recent_files:e.target.checked}});
   if($('#sAutoShare')) $('#sAutoShare').onchange=e=>saveSettings({privacy:{auto_share:e.target.checked}});
@@ -2520,7 +2530,46 @@ function renderAsstShell(){
 function hop(){ const b=$('#asstBtn .av'); if(!b) return; b.classList.remove('av-hop'); void b.offsetWidth; b.classList.add('av-hop'); setTimeout(()=>b.classList.remove('av-hop'),700); }
 function bubble(text, ms=5500, force){
   if(!S.settings?.assistant?.enabled || A.open) return; if(!force && !S.settings.assistant.chatty) return;
-  const b=$('#asstBubble'); b.textContent=text; b.classList.add('on'); hop(); clearTimeout(A.bt); A.bt=setTimeout(()=>b.classList.remove('on'),ms);
+  const show=()=>{ const b=$('#asstBubble'); b.textContent=text; b.classList.add('on'); hop(); clearTimeout(A.bt); A.bt=setTimeout(()=>b.classList.remove('on'),ms); };
+  if(force && ghostOn()) return ghostSwoop(show);  // hayalet: once ekrani suzulerek gecer, sonra konusur
+  show();
+}
+
+/* ---------- HAYALET BILDIRIMI: ekrani suzulerek "silip supurur", hafif bir uuuh sesi (korkutmaz) ---------- */
+const GH = {last:0, busy:false, ctx:null};
+const ghostOn = () => S.settings?.profile?.avatar==='ghost' && S.settings?.assistant?.ghost_fx!==false;
+function ghostSound(){
+  if(isShare() || S.settings?.assistant?.ghost_sound===false) return;  // ekran paylasiminda ses yok
+  try{
+    const C = GH.ctx = GH.ctx || new (window.AudioContext||window.webkitAudioContext)(); if(C.state==='suspended') C.resume();
+    const t=C.currentTime, out=C.createGain(); out.gain.setValueAtTime(0,t); out.gain.linearRampToValueAtTime(.07,t+.25); out.gain.linearRampToValueAtTime(.05,t+.9); out.gain.exponentialRampToValueAtTime(.0001,t+1.6); out.connect(C.destination);
+    // "uuuuh": yumusak sinus, asagi kayan perde + titresim
+    const o=C.createOscillator(), lfo=C.createOscillator(), ld=C.createGain(); o.type='sine';
+    o.frequency.setValueAtTime(560,t); o.frequency.exponentialRampToValueAtTime(330,t+1.5);
+    lfo.frequency.value=6; ld.gain.value=14; lfo.connect(ld); ld.connect(o.frequency); o.connect(out);
+    // ruzgar: filtreli gurultu
+    const n=C.createBuffer(1,C.sampleRate*1.6,C.sampleRate), d=n.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*.5;
+    const ns=C.createBufferSource(), bp=C.createBiquadFilter(), ng=C.createGain(); ns.buffer=n; bp.type='bandpass'; bp.Q.value=.8;
+    bp.frequency.setValueAtTime(400,t); bp.frequency.linearRampToValueAtTime(1600,t+.7); bp.frequency.linearRampToValueAtTime(500,t+1.5);
+    ng.gain.setValueAtTime(0,t); ng.gain.linearRampToValueAtTime(.35,t+.5); ng.gain.linearRampToValueAtTime(0,t+1.5); ns.connect(bp); bp.connect(ng); ng.connect(out);
+    o.start(t); lfo.start(t); ns.start(t); o.stop(t+1.7); lfo.stop(t+1.7); ns.stop(t+1.7);
+  }catch(e){}
+}
+function ghostSwoop(after, opts={}){
+  const now=Date.now();
+  if(GH.busy || (!opts.force && now-GH.last<120000) || matchMedia('(prefers-reduced-motion: reduce)').matches){ after&&after(); return; }
+  GH.busy=true; GH.last=now; ghostSound();
+  const W=innerWidth, H=innerHeight, btn=$('#asstBtn').getBoundingClientRect();
+  const mist=document.createElement('div'); mist.className='gh-mist'; document.body.appendChild(mist);
+  const g=document.createElement('div'); g.className='gh-fly'; g.innerHTML=AVATARS.ghost.svg; document.body.appendChild(g);
+  const sz=Math.min(220, Math.max(140, W*.16)), y0=H*.18, end=[btn.left+btn.width/2-sz/2, btn.top+btn.height/2-sz/2];
+  const pts=[[W+40,y0,-20,1],[W*.72,y0+H*.16,-14,1.05],[W*.48,y0-H*.04,-4,1.1],[W*.24,y0+H*.2,8,1.05],[W*.1,y0+H*.04,14,1],[W*.42,H*.62,0,.9],[end[0],end[1],0,.35]];
+  g.style.width=g.style.height=sz+'px';
+  const a=g.animate(pts.map(([x,y,r,sc],i)=>({transform:`translate(${x}px,${y}px) rotate(${r}deg) scale(${sc})`, opacity:i===pts.length-1?0:1})),
+    {duration:2300, easing:'cubic-bezier(.45,.05,.4,1)', fill:'forwards'});
+  mist.animate([{transform:'translateX(100%)',opacity:0},{transform:'translateX(20%)',opacity:1,offset:.35},{transform:'translateX(-60%)',opacity:.8,offset:.7},{transform:'translateX(-110%)',opacity:0}],
+    {duration:2300, easing:'ease-in-out', fill:'forwards'});
+  a.onfinish=()=>{ g.remove(); mist.remove(); GH.busy=false; hop(); after&&after(); };
 }
 $('#asstBubble').onclick=()=>asstToggle(true);
 $('#asstBtn').onclick=()=>asstToggle();
