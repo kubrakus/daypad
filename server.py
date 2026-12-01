@@ -177,7 +177,7 @@ def folders_save(b):
         if r and os.path.normcase(os.path.realpath(r)) != os.path.normcase(os.path.realpath(str(D.ROOT_DIR))):
             if _root_lock():
                 raise PermissionError("Kasa şu anki Daypad klasöründe; klasör değiştirilemez")
-            p = Path(r)
+            p = Path(os.path.abspath(r)) if os.path.isabs(r) else Path(r)
             if not p.is_absolute() or not p.parent.exists():
                 raise ValueError("Geçerli bir klasör seç")
             if p.name.lower() not in ("daypad", "duzen") and p.exists() and any(p.iterdir()):
