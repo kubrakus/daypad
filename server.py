@@ -793,6 +793,11 @@ class H(BaseHTTPRequestHandler):
         q = _paths({k: v[0] for k, v in parse_qs(u.query).items()}, out=False)
         p = u.path
         try:
+            if p.startswith("/r/"):  # React bolumleri (web/ kaynagindan derlenmis; gizli bilgi icermez)
+                if not self._guard(need_token=False):
+                    return
+                f = (UI_DIR / "r" / os.path.basename(p)).resolve()
+                return self._file(str(f), "text/javascript; charset=utf-8") if f.exists() and f.suffix == ".js" else self._send(404)
             if p.startswith("/i18n/"):  # dil sozlukleri (gizli bilgi icermez)
                 if not self._guard(need_token=False):
                     return

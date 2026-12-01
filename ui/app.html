@@ -1103,6 +1103,8 @@ input[type=checkbox]{accent-color:var(--acc);width:15px;height:15px;margin:0;fle
 <script src="/vendor/addon-fit.js"></script>
 <script src="/vendor/addon-web-links.js"></script>
 <script src="/vendor/addon-webgl.js"></script>
+<script src="/vendor/react.production.min.js"></script><script src="/vendor/react-dom.production.min.js"></script>
+<script src="/r/islands.js"></script><!-- React bolumleri: yoksa eski kod calisir -->
 <script>
 const TOKEN = "__TOKEN__";
 (function(){ const fb=t=>new Promise((res,rej)=>{ const a=document.createElement('textarea'); a.value=t; a.style.cssText='position:fixed;opacity:0;top:0';
@@ -1124,6 +1126,9 @@ const VAULTP = _VP.startsWith('__') ? '~/'+ROOTN+'/Kasa.sparsebundle' : _VP;
 const ROOTD = tilde(ROOT);  // Daypad klasorunun gosterimi (~/Daypad ya da D:/Daypad)
 const pathName = p => String(p||'').split('/').filter(Boolean).pop() || p;
 function goDir(p){ S.cwd='x'; show('files'); openDir(p); }
+// React bolumleri (ui/r/islands.js) icin kopru: ayni yardimcilar, ayni gorunum
+window.DP = { api:(p,b)=>api(p,b), toast:m=>toast(m), tilde:p=>tilde(p), pathName:p=>pathName(p), reloadPage:()=>reloadPage(),
+  refreshSettings: async()=>{ S.settings=await api('/api/settings'); if($('#fside')) $('#fside').innerHTML=''; } };
 const fmtD = t => new Date(typeof t==='number'?t*1000:t).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'});
 const fmtDT = t => new Date(typeof t==='number'?t*1000:t).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const rel = t => { const s=(Date.now()-(typeof t==='number'?t*1000:new Date(t)))/1000; if(s<60)return'az önce'; if(s<3600)return Math.floor(s/60)+' dk önce'; if(s<86400)return Math.floor(s/3600)+' sa önce'; if(s<86400*7)return Math.floor(s/86400)+' gün önce'; return fmtD(t); };
@@ -2302,7 +2307,8 @@ async function renderSettings(){
     api('/api/calendar/ics').then(r=>paint(r.items)).catch(()=>{});
     $('#icsAdd').onclick=async()=>{ const v=$('#icsIn').value.trim(); if(!v) return; try{ const r=await api('/api/calendar/ics',{add:v}); $('#icsIn').value=''; paint(r.items); toast('Takvim eklendi 📅'); loadCal(true); }catch(e){ toast(e.message); } }; }
   const sn=async C=>{ C=C||await loadNcfg(); if(!C||!$('#sNotes')) return; $('#sNotes').innerHTML=notesCfgHTML(C,'sN'); notesCfgBind(C,'sN',nc=>sn(nc)); }; sn();
-  const sf=async F=>{ F=F||await api('/api/folders').catch(()=>null); if(!F||!$('#sFolders')) return; $('#sFolders').innerHTML=foldersHTML(F,'sF');
+  const sf=async F=>{ if(!F && window.DaypadIslands && $('#sFolders')){ try{ window.DaypadIslands.mount('folders',$('#sFolders'),{onRootChanged:()=>reloadPage()}); return; }catch(e){ console.warn('React bolumu acilamadi, eski koda donuluyor',e); } }
+    F=F||await api('/api/folders').catch(()=>null); if(!F||!$('#sFolders')) return; $('#sFolders').innerHTML=foldersHTML(F,'sF');
     foldersBind(F,'sF',nf=>sf(nf),()=>reloadPage()); }; sf();
   $('#sOnb').onclick=()=>onboarding(); $('#sIdx').onclick=async()=>{ await api('/api/index',{}); toast('İndeks arka planda yenileniyor'); };
 }

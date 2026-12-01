@@ -10,7 +10,21 @@ permissions:
   contents: write         # yalnizca etiketli surumde Release olusturmak icin kullanilir
 
 jobs:
+  web:
+    # React bolumleri: kaynaktan (web/) yeniden derlenir, depodaki ui/r ve ui/vendor/react* ile birebir ayni olmali
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: React bölümleri kaynaktan derleniyor
+        run: cd web && npm ci --no-audit --no-fund && npm run build
+      - name: Derlenmiş dosyalar depodakiyle aynı mı
+        run: git diff --exit-code -- ui/r ui/vendor/react.production.min.js ui/vendor/react-dom.production.min.js && echo "Kaynak ve cikti ayni"
+
   build:
+    needs: web
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
