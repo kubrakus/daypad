@@ -45,6 +45,44 @@ func ensureServer() -> Bool {  // sunucu: <appDir>/duzen.py (motor dosya adi deg
     return false
 }
 
+// Notu A4 PDF olarak kaydeder: gorunmeyen bir pencerede WKWebView + NSPrintOperation (sayfalara boler).
+final class PDFExporter: NSObject, WKNavigationDelegate {
+    static var active: [PDFExporter] = []
+    let win: NSWindow, web: WKWebView, out: URL, done: (Bool, String) -> Void
+    init(html: String, out: URL, done: @escaping (Bool, String) -> Void) {
+        win = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 595, height: 842), styleMask: [.borderless], backing: .buffered, defer: false)
+        web = WKWebView(frame: NSRect(x: 0, y: 0, width: 595, height: 842))
+        self.out = out; self.done = done
+        super.init()
+        win.contentView = web
+        win.orderBack(nil)
+        web.navigationDelegate = self
+        PDFExporter.active.append(self)
+        web.loadHTMLString(html, baseURL: nil)
+    }
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.print() }
+    }
+    func print() {
+        let pi = NSPrintInfo(dictionary: [.jobSavingURL: out])
+        pi.jobDisposition = .save
+        pi.paperSize = NSSize(width: 595, height: 842)
+        pi.topMargin = 40; pi.bottomMargin = 40; pi.leftMargin = 40; pi.rightMargin = 40
+        pi.horizontalPagination = .fit; pi.verticalPagination = .automatic
+        pi.isHorizontallyCentered = false; pi.isVerticallyCentered = false
+        let op = web.printOperation(with: pi)
+        op.showsPrintPanel = false; op.showsProgressPanel = false
+        op.view?.frame = web.bounds
+        op.runModal(for: win, delegate: self, didRun: #selector(printed(_:success:contextInfo:)), contextInfo: nil)
+    }
+    @objc func printed(_ op: NSPrintOperation, success: Bool, contextInfo: UnsafeMutableRawPointer?) {
+        let ok = success && FileManager.default.fileExists(atPath: out.path)
+        done(ok, out.path)
+        win.orderOut(nil)
+        PDFExporter.active.removeAll { $0 === self }
+    }
+}
+
 class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
     var window: NSWindow!
     var web: WKWebView!
@@ -164,6 +202,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
     // JS -> {icon: "data:image/png;base64,..."}: Dock ikonunu avatara gore degistir
     func userContentController(_ uc: WKUserContentController, didReceive m: WKScriptMessage) {
         if let d = m.body as? [String: Any], d["restart"] as? Bool == true { restartServer(); return }
+        if let d = m.body as? [String: Any], let html = d["pdf"] as? String { savePDF(html: html, name: d["name"] as? String ?? "Not"); return }
         guard let d = m.body as? [String: Any], let s = d["icon"] as? String, let i = s.range(of: "base64,"),
               let data = Data(base64Encoded: String(s[i.upperBound...])), let img = NSImage(data: data) else { return }
         NSApp.applicationIconImage = img
@@ -173,6 +212,20 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         // uygulama kapaliyken de Dock/Finder ayni ikonu gostersin: paketin "ozel ikonu" (kod imzasina dokunmaz)
         if old != data || !FileManager.default.fileExists(atPath: Bundle.main.bundlePath + "/Icon\r") {
             NSWorkspace.shared.setIcon(img, forFile: Bundle.main.bundlePath, options: [])
+        }
+    }
+
+    // notu PDF olarak Indirilenler'e kaydeder (ustune yazmaz), Finder'da gosterir, arayuze haber verir
+    func savePDF(html: String, name: String) {
+        let dl = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSHomeDirectory())
+        let clean = String(name.map { "/:\\?%*|\"<>".contains($0) ? " " : $0 }).trimmingCharacters(in: .whitespaces)
+        let base = String((clean.isEmpty ? "Not" : clean).prefix(80))
+        var out = dl.appendingPathComponent(base + ".pdf"), i = 2
+        while FileManager.default.fileExists(atPath: out.path) { out = dl.appendingPathComponent("\(base) (\(i)).pdf"); i += 1 }
+        _ = PDFExporter(html: html, out: out) { [weak self] ok, path in
+            if ok { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
+            let js = "window.daypadPdfDone && daypadPdfDone(\(ok ? "true" : "false"), \(String(data: try! JSONSerialization.data(withJSONObject: [path]), encoding: .utf8)!))"
+            self?.web.evaluateJavaScript(js, completionHandler: nil)
         }
     }
 

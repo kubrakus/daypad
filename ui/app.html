@@ -91,6 +91,7 @@ main{flex:1;min-width:0;overflow:hidden;display:flex;flex-direction:column}
 .kwref{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 14px;font-size:13px;color:var(--ink2)}
 .kwref div{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:default;user-select:text}
 .kwref kbd{font:600 11.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-width:28px;text-align:center;padding:1px 6px;border-radius:5px;background:var(--surface2);border:1px solid var(--line);border-bottom-width:2px;color:var(--ink)}
+.pbar{height:6px;border-radius:4px;background:var(--surface2);overflow:hidden;margin:6px 0 2px}.pbar i{display:block;height:100%;background:var(--acc);transition:width .4s}
 .hpill.hgo{cursor:pointer;transition:background .15s}.hpill.hgo:hover{background:rgba(255,255,255,.28)}
 .hcta{margin-left:auto;background:rgba(255,255,255,.96);color:#1c1f26;border-radius:16px;padding:16px 18px;min-width:260px;box-shadow:0 8px 22px rgba(0,0,0,.15)}
 .hcta .n{font-size:30px;font-weight:800;letter-spacing:-.02em;color:color-mix(in srgb,var(--acc) 82%,#000)}
@@ -1468,6 +1469,7 @@ $('#pvX').onclick=()=>{ $('#pv').classList.remove('on'); S.sel=null; $$('.fcard.
 
 /* ---------- NOTLAR ---------- */
 async function loadNotes(force){
+  if(!S.ncfg) loadNcfg();
   if(!S.notes.length || force){ $('#nitems').innerHTML='<div class="empty"><div class="spinner"></div></div>';
     try{ S.notes = await api('/api/notes'+(force?'?force=1':'')); }catch(e){ $('#nitems').innerHTML=`<div class="empty">Notlar okunamadı: ${esc(e.message)}<br>Sistem Ayarları › Gizlilik › Otomasyon'dan izin gerekebilir.</div>`; return; } }
   renderNotes();
@@ -1502,8 +1504,9 @@ async function openNote(id, stay){
       <button class="btn sm" id="nPin">${ico('star')} ${pinned?'Sabitli':'Sabitle'}</button>
       <button class="btn sm" id="nCopy">${ico('copy')} Kopyala</button>
       <button class="btn sm" id="nFmt" title="README/Markdown düzenine getir (önizlemeli)">✨ Düzenle</button>
-      <button class="btn sm" id="nDel" title="Son Silinenler'e taşı (30 gün geri alınabilir)">🗑</button>
-      <button class="btn sm pri" id="nEdit">${ico('ext')} Notlar'da düzenle</button></div>
+      <button class="btn sm" id="nPdf" title="Notu PDF olarak kaydet">PDF</button>
+      <button class="btn sm" id="nDel" title="${esc(noteTrashHint())}">🗑</button>
+      <button class="btn sm pri" id="nEdit">${ico('ext')} ${esc(noteEditLabel())}</button></div>
     <iframe sandbox="allow-same-origin" id="nframe"></iframe>`;
   $('#nframe').onload=()=>{ try{ selWatch($('#nframe').contentDocument, $('#nframe')); }catch(e){} };
   $('#nframe').srcdoc = `<!doctype html><meta charset="utf-8"><style>${css}</style>${n.body}`;
@@ -1516,6 +1519,7 @@ async function openNote(id, stay){
     c.innerHTML=`${ico('lock','i')}<b>Paylaşım modu: not içeriği gizli</b><button class="btn sm">Sadece bu notu göster</button>`;
     c.querySelector('button').onclick=()=>c.remove(); $('#nread').appendChild(c); }
   $('#nEdit').onclick=()=>openExt('notes:'+id);
+  $('#nPdf').onclick=()=>exportPdf(n.name, n.body);
   $('#nFmt').onclick=()=>noteFormat({id});
   $('#nDel').onclick=()=>modal('Notu sil', `<p><b>“${esc(n.name)}”</b> Notlar'ın <b>Son Silinenler</b> klasörüne taşınsın mı?</p><p class="hint">${cap('apple_notes')?'30 gün boyunca Daypad › Notlar › 🗑 Son silinenler\'den ya da Notlar uygulamasından geri alabilirsin.':'Daypad › Notlar › 🗑 Son silinenler\'den istediğin zaman geri alabilirsin.'} Gmail hesabındaki notlar çöp kutusu olmadığı için silinmez.</p>`,
     [['Vazgeç',''],['Son Silinenler\'e taşı','pri',async()=>{ try{ await api('/api/note/delete',{id}); S.notes=[]; S.noteSel=null; await loadNotes(true); $('#nread').innerHTML='<div class="empty" style="margin:auto">Not Son Silinenler\'e taşındı</div>';
@@ -2239,6 +2243,7 @@ async function renderSettings(){
         <div style="display:flex;gap:6px;margin-top:6px"><input class="tin" id="icsIn" type="password" placeholder="Gizli takvim adresi (.ics)" autocomplete="off" style="flex:1"><button class="btn sm pri" id="icsAdd">Ekle</button></div>
         <small class="hint">Google Takvim: Ayarlar › takvimin › “iCal biçiminde gizli adres”. Outlook: Ayarlar › Takvim › Paylaşılan takvimler › Takvim yayımla › ICS. Adres parola gibidir; Daypad onu Kimlik Bilgisi Yöneticisi'nde saklar.</small></div>`}
       ${''}</section>
+    <section class="scard"><h3>${ico('note')} Notlar</h3><p class="hint" style="margin:0 0 8px">Notlar sekmesi, arama ve asistan hangi not aracıyla çalışsın?</p><div id="sNotes"><div class="hint">yükleniyor…</div></div></section>
     <section class="scard"><h3>${ico('folder')} Klasörler</h3><div id="sFolders"><div class="hint">yükleniyor…</div></div></section>
     <section class="scard"><h3>${ico('refresh')} Hakkında</h3>
       <div class="credit"><b>Daypad</b> · Geliştiren: <b>${esc(AUTHOR.name)}</b> · <a href="#" id="sAuthor">GitHub ↗</a><br><small>Açık kaynak · ${esc(AUTHOR.license)} lisansı</small></div>
@@ -2283,6 +2288,7 @@ async function renderSettings(){
       $$('[data-icsrm]').forEach(b=>b.onclick=async()=>{ const r=await api('/api/calendar/ics',{remove:+b.dataset.icsrm}); paint(r.items); loadCal(true); }); };
     api('/api/calendar/ics').then(r=>paint(r.items)).catch(()=>{});
     $('#icsAdd').onclick=async()=>{ const v=$('#icsIn').value.trim(); if(!v) return; try{ const r=await api('/api/calendar/ics',{add:v}); $('#icsIn').value=''; paint(r.items); toast('Takvim eklendi 📅'); loadCal(true); }catch(e){ toast(e.message); } }; }
+  const sn=async C=>{ C=C||await loadNcfg(); if(!C||!$('#sNotes')) return; $('#sNotes').innerHTML=notesCfgHTML(C,'sN'); notesCfgBind(C,'sN',nc=>sn(nc)); }; sn();
   const sf=async F=>{ F=F||await api('/api/folders').catch(()=>null); if(!F||!$('#sFolders')) return; $('#sFolders').innerHTML=foldersHTML(F,'sF');
     foldersBind(F,'sF',nf=>sf(nf),()=>reloadPage()); }; sf();
   $('#sOnb').onclick=()=>onboarding(); $('#sIdx').onclick=async()=>{ await api('/api/index',{}); toast('İndeks arka planda yenileniyor'); };
@@ -2320,6 +2326,87 @@ function foldersBind(F, pre, redraw, rootChanged){
   $('#'+pre+'Ex').onclick=async()=>{ const p=await pick('Daypad bu klasörde de arasın'); if(p) save({extra_roots:[...F.extra_roots,p]}); };
 }
 
+/* ---------- NOT ARACI ---------- */
+const NOTE_PROV = {
+  daypad:{n:'Daypad notları', d:'Notların Daypad klasöründe düz Markdown dosyaları olarak durur; her uygulamayla açılır.'},
+  apple:{n:'Apple Notlar', d:'Mac\'teki Notlar uygulaması (iCloud dahil).'},
+  folder:{n:'Markdown klasörü', d:'Obsidian, Logseq, Typora, Joplin dışa aktarımı ya da herhangi bir .md/.txt klasörü. Notlar seçtiğin düzenleyicide açılır (Notepad++, VS Code, Obsidian…).'},
+  notion:{n:'Notion', d:'Notion sayfaların aranır, okunur; yeni notlar seçtiğin sayfanın altına eklenir.'},
+  onenote:{n:'OneNote', d:'Bilgisayardaki OneNote masaüstü uygulaması (Microsoft 365 / 2016). Mağaza sürümü desteklenmez.'},
+};
+function noteEditLabel(){ const k=S.ncfg?.provider||(cap('apple_notes')?'apple':'daypad'); return {apple:'Notlar\'da düzenle', notion:'Notion\'da aç', onenote:'OneNote\'ta aç', folder:'Düzenleyicide aç', daypad:'Düzenleyicide aç'}[k]; }
+function noteTrashHint(){ const k=S.ncfg?.provider||(cap('apple_notes')?'apple':'daypad'); return {apple:'Son Silinenler\'e taşı (30 gün geri alınabilir)', notion:'Notion çöp kutusuna taşı (geri alınabilir)', onenote:'OneNote geri dönüşüm kutusuna taşı (60 gün)', folder:'Klasördeki .trash\'e taşı (geri alınabilir)', daypad:'Çöpe taşı (geri alınabilir)'}[k]; }
+async function loadNcfg(){ try{ S.ncfg=await api('/api/notes/config'); }catch(e){} return S.ncfg; }
+function notesCfgHTML(C, pre){
+  const ks=['daypad'].concat(C.apple?['apple']:[]).concat(['folder','notion']).concat(C.win?['onenote']:[]);
+  const card=k=>`<label class="hv" style="align-items:flex-start"><input type="radio" name="${pre}P" value="${k}" ${C.provider===k?'checked':''}><div style="flex:1;min-width:0"><b>${NOTE_PROV[k].n}</b><br><small>${NOTE_PROV[k].d}</small>
+    ${C.provider===k||C.sel===k?notesProvExtra(C,k,pre):''}</div></label>`;
+  return ks.map(card).join('');
+}
+function notesProvExtra(C,k,pre){
+  if(k==='daypad') return `<div class="hint" data-noi18n style="margin-top:4px"><code>${esc(tilde(C.daypad_dir))}</code></div>`;
+  if(k==='folder') return `<div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><code data-noi18n style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(C.folder?tilde(C.folder):'klasör seçilmedi')}</code><button class="btn sm" id="${pre}Fold">Klasör seç…</button></div>
+    <div class="fld" style="margin-top:6px"><span>Notu açacak düzenleyici</span><select class="tin" id="${pre}Ed"><option value="">Sistemin varsayılanı</option>${(C.editors||[]).map(e=>`<option value="${esc(e.value)}" ${C.editor===e.value?'selected':''}>${esc(e.name)}</option>`).join('')}</select></div>`;
+  if(k==='notion') return C.notion?.connected
+    ? `<div style="margin-top:6px"><span class="st ok">● bağlı</span> <button class="btn sm" id="${pre}NoOff">Bağlantıyı kaldır</button></div>
+       <div class="fld" style="margin-top:6px"><span>Yeni notlar bu sayfanın altına eklensin</span><select class="tin" id="${pre}NoPar"><option value="">${C.notion.parent_title?esc(C.notion.parent_title):'seç…'}</option></select></div>`
+    : `<ol class="hint" style="margin:6px 0 6px 18px;padding:0"><li><a href="#" id="${pre}NoLink">notion.so/my-integrations</a> › New integration (Internal) — yetkiler: Read content, Insert content</li><li>Görmesini istediğin sayfada ••• › Connections › bu integration'ı ekle</li><li>“Internal Integration Secret”i buraya yapıştır</li></ol>
+       <div style="display:flex;gap:6px"><input class="tin" type="password" id="${pre}NoTok" placeholder="ntn_… / secret_…" autocomplete="off" style="flex:1"><button class="btn sm pri" id="${pre}NoGo">Bağla</button></div>
+       <small class="hint">Token Anahtar Zinciri / Kimlik Bilgisi Yöneticisi'nde saklanır, başka yere yazılmaz.</small>`;
+  if(k==='onenote') return C.onenote?.available
+    ? `<div class="fld" style="margin-top:6px"><span>Yeni notların ekleneceği bölüm</span><select class="tin" id="${pre}OnSec"><option value="">${C.onenote.section_title?esc(C.onenote.section_title):'ilk bölüm'}</option></select></div>`
+    : `<div class="hint" style="margin-top:4px">OneNote masaüstü uygulaması bulunamadı.</div>`;
+  return '';
+}
+function notesCfgBind(C, pre, redraw){
+  const save=async patch=>{ try{ const nc=await api('/api/notes/config',patch); S.ncfg=nc; S.notes=[]; redraw(nc); return nc; }catch(e){ toast(e.message); } };
+  $$(`[name="${pre}P"]`).forEach(r=>r.onchange=()=>{ const k=r.value;
+    if(k==='folder' && !C.folder){ C.sel=k; redraw(C); return; }
+    if(k==='notion' && !C.notion?.connected){ C.sel=k; redraw(C); return; }
+    save({provider:k}); });
+  $('#'+pre+'Fold')?.addEventListener('click',async()=>{ const r=await api('/api/pickfolder',{title:'Notlarının olduğu klasörü seç'}).catch(e=>({error:e.message})); if(r.path) save({provider:'folder', folder:r.path}); else if(r.error) toast(r.error); });
+  $('#'+pre+'Ed')?.addEventListener('change',e=>save({editor:e.target.value}));
+  $('#'+pre+'NoLink')?.addEventListener('click',e=>{ e.preventDefault(); api('/api/launch',{item:{type:'url',url:'https://www.notion.so/my-integrations',name:'Notion'}}); });
+  $('#'+pre+'NoGo')?.addEventListener('click',async()=>{ const t=$('#'+pre+'NoTok').value.trim(); if(!t) return; try{ await api('/api/notion/token',{token:t}); toast('Notion bağlandı ✓'); save({provider:'notion'}); }catch(e){ toast(e.message); } });
+  $('#'+pre+'NoOff')?.addEventListener('click',()=>modal('Notion bağlantısı kaldırılsın mı?','<p>Token silinir; Notion\'daki sayfalarına dokunulmaz. Notlar Daypad notlarına döner.</p>',[['Vazgeç',''],['Kaldır','pri',async()=>{ await api('/api/notion/token',{remove:true}); save({provider:'daypad'}); }]]));
+  const par=$('#'+pre+'NoPar'); if(par){ api('/api/notion/pages').then(r=>{ par.innerHTML=`<option value="">seç…</option>`+r.pages.map(x=>`<option value="${esc(x.id)}" ${x.id===C.notion.parent?'selected':''}>${esc(x.title)}</option>`).join(''); }).catch(e=>toast(e.message));
+    par.onchange=()=>save({notion_parent:par.value, notion_parent_title:par.selectedOptions[0]?.textContent||''}); }
+  const sec=$('#'+pre+'OnSec'); if(sec){ api('/api/onenote/sections').then(r=>{ sec.innerHTML=`<option value="">ilk bölüm</option>`+r.sections.map(x=>`<option value="${esc(x.id)}" ${x.id===C.onenote.section?'selected':''}>${esc(x.name)}</option>`).join(''); }).catch(e=>toast(e.message));
+    sec.onchange=()=>save({onenote_section:sec.value, onenote_section_title:sec.selectedOptions[0]?.textContent||''}); }
+}
+
+/* ---------- YEREL YAPAY ZEKA (Ollama / LM Studio / MLX) ---------- */
+function localAiHTML(L, pre){
+  if(!L) return '<div class="hint">yükleniyor…</div>';
+  const cur=L.current||{}, P=L.pull||{};
+  let h=`<p class="hint" style="margin:0 0 6px">🔒 Model bu bilgisayarda çalışır; yazdıkların (e-posta özetleri dahil) hiçbir hesaba gönderilmez. Bellek: <b>${L.ram_gb||'?'} GB</b></p>`;
+  if(L.running.length) h+=L.running.map(r=>`<div class="fld"><span>${esc(r.name)} çalışıyor</span>${r.models.length?r.models.map(m=>`<label class="hv" style="align-items:center"><input type="radio" name="${pre}LM" data-b="${esc(r.base_url)}" value="${esc(m)}" ${cur.base_url===r.base_url&&cur.model===m?'checked':''}><div><b data-noi18n>${esc(m)}</b></div></label>`).join(''):'<small class="hint">Model yok — aşağıdan indirebilirsin.</small>'}</div>`).join('');
+  else if(L.ollama_installed) h+=`<div style="margin:6px 0"><button class="btn sm pri" id="${pre}LStart">Ollama'yı başlat</button></div>`;
+  else h+=`<div style="margin:6px 0"><button class="btn sm pri" id="${pre}LInst">Ollama'yı kur</button> <small class="hint">${L.can_install?`resmi paket (${esc(L.installer)}) ile`:'resmi indirme sayfası açılır'}</small></div>`;
+  const ol=L.running.find(r=>r.name==='Ollama');
+  if(ol||L.ollama_installed){
+    h+=`<div class="fld"><span>Model indir (Ollama)</span>${L.models.map(m=>`<label class="hv" style="align-items:center"><input type="radio" name="${pre}LD" value="${esc(m.id)}" ${m.id===L.recommended?'checked':''} ${ol?.models.some(x=>x.startsWith(m.id))?'disabled':''}><div style="flex:1"><b>${esc(m.name)}</b> <small>${m.size_gb} GB · ${esc(m.note)}${m.id===L.recommended?' · <b>önerilen</b>':''}${ol?.models.some(x=>x.startsWith(m.id))?' · indirildi':''}${L.ram_gb && L.ram_gb<m.min_ram?' · bu bilgisayar için ağır':''}</small></div></label>`).join('')}
+      ${P.running?`<div class="pbar"><i style="width:${P.total?Math.round(P.done/P.total*100):3}%"></i></div><small class="hint">${esc(P.model)} · ${esc(P.status)} ${P.total?Math.round(P.done/P.total*100)+'%':''}</small>`
+        :`<button class="btn sm" id="${pre}LPull">İndir ve kullan</button>${P.error?` <small style="color:var(--bad)">${esc(P.error)}</small>`:''}`}</div>`;
+  }
+  h+=`<small class="hint">MLX sunucusu (mlx_lm.server, oMLX…) ya da LM Studio açıksa burada otomatik görünür; farklı bir adres için Bağlantılar › Yapay zekâ › OpenAI uyumlu servis.</small>`;
+  return h;
+}
+function localAiBind(L, pre, redraw){
+  const refresh=async()=>{ const nl=await api('/api/localai').catch(()=>null); if(nl) redraw(nl); return nl; };
+  $$(`[name="${pre}LM"]`).forEach(r=>r.onchange=async()=>{ await api('/api/localai/use',{base_url:r.dataset.b, model:r.value}); await loadLauncher(); toast('Asistan artık yerel modeli kullanıyor 🔒'); refresh(); });
+  $('#'+pre+'LStart')?.addEventListener('click',async()=>{ toast('Ollama başlatılıyor…'); const r=await api('/api/localai/start',{}).catch(e=>({error:e.message})); if(r.error) toast(r.error); refresh(); });
+  $('#'+pre+'LInst')?.addEventListener('click',()=>modal('Ollama kurulsun mu?',`<p>${L.can_install?`Ollama resmi paketinden kurulacak (<code>${esc(L.installer)}</code>). Birkaç dakika sürebilir; internet gerekir.`:'Ollama\'nın resmi indirme sayfası açılacak; kurulumu oradan yapıp buraya dönersin.'}</p><p class="hint">Ollama ücretsiz ve açık kaynak; modeller bu bilgisayarda çalışır.</p>`,
+    [['Vazgeç',''],['Kur','pri',async()=>{ toast('Ollama kuruluyor… (birkaç dakika)'); const r=await api('/api/localai/install',{}).catch(e=>({error:e.message})); toast(r.error?('Kurulamadı: '+r.error):r.opened?'İndirme sayfası açıldı; kurunca buraya dön':'Ollama kuruldu ✓'); refresh(); }]]));
+  $('#'+pre+'LPull')?.addEventListener('click',async()=>{ const m=$(`[name="${pre}LD"]:checked`)?.value; if(!m) return toast('Bir model seç');
+    const info=L.models.find(x=>x.id===m);
+    modal('Model indirilsin mi?',`<p><b>${esc(info?.name||m)}</b> (${info?.size_gb||'?'} GB) indirilecek. İnternet hızına göre birkaç dakika sürer; bittiğinde asistan bu modeli kullanır.</p>`,[['Vazgeç',''],['İndir','pri',async()=>{
+      try{ await api('/api/localai/pull',{model:m}); }catch(e){ return toast(e.message); }
+      const tick=async()=>{ const nl=await refresh(); if(!nl) return; if(nl.pull.running) return setTimeout(tick,1200);
+        if(nl.pull.status==='success'){ await api('/api/localai/use',{base_url:'http://127.0.0.1:11434/v1', model:m}); await loadLauncher(); toast('Model hazır — asistan artık yerel çalışıyor 🔒'); refresh(); } };
+      tick(); }]]); });
+}
+
 /* ---------- KARSILAMA SIHIRBAZI ---------- */
 // Projenin imzasi (LICENSE / NOTICE ile ayni)
 const AUTHOR = { name:'Kübra Kuş', url:'https://github.com/kubrakus', license:'Apache 2.0' };
@@ -2331,7 +2418,7 @@ const ONB_ADDONS = [
   {k:'music', det:'music', n:'Müzik çalar', d:'Spotify / Müzik için mini çalar ve “… çal” komutu'},
 ];
 function onboarding(){
-  let step=0; const d=JSON.parse(JSON.stringify(S.settings)); const O=d.org||{}, has=orgHas(d), N=7;
+  let step=0; const d=JSON.parse(JSON.stringify(S.settings)); const O=d.org||{}, has=orgHas(d), N=8;
   const W={ apps:null, appSel:new Set(), links:(O.links||[]).map(x=>({...x, on:!!O.links_checked})), custom:[], ai:{enabled:d.ai?.enabled!==false, about:d.ai?.about||''} };
   const el=document.createElement('div'); el.className='onb'; document.body.appendChild(el);
   const preview=()=>applySettings(d);
@@ -2346,26 +2433,29 @@ function onboarding(){
         <div class="hero" style="padding:18px 20px;margin-top:6px"><div class="hav" style="width:64px;height:64px">${avatarHTML(d.profile,64,{anim:true})}</div><div><h1 style="font-size:20px">${greet()}${d.profile.name?', '+esc(d.profile.name):''}</h1><div class="sub">Böyle görünecek</div></div></div>`; }
     if(step===2){ title='Klasörler 📁'; sub='Daypad dosyalarını nerede tutsun, nerelere baksın? Tümünü sonra Ayarlar › Klasörler\'den değiştirebilirsin.';
       if(!W.fold) body='<div class="empty"><div class="spinner"></div></div>'; else body=foldersHTML(W.fold,'oF'); }
-    if(step===3){ title='Adresler ve kısayollar 🔗'; sub='İşaretlediklerin eklenir. Kısayol kelimesiyle aramadan açarsın: ör. '+('“gh daypad”')+'.';
+    if(step===3){ title='Notlar 📝'; sub='Notlarını hangi araçta tutuyorsun? Daypad onunla çalışsın. Sonra Ayarlar › Notlar\'dan değiştirebilirsin.';
+      body = W.ncfg ? notesCfgHTML(W.ncfg,'oN') : '<div class="empty"><div class="spinner"></div></div>'; }
+    if(step===4){ title='Adresler ve kısayollar 🔗'; sub='İşaretlediklerin eklenir. Kısayol kelimesiyle aramadan açarsın: ör. '+('“gh daypad”')+'.';
       body=`${W.links.length?`<div class="fld"><span>${O.org_name?esc(O.org_name)+' için hazır adresler':'Önerilen adresler'}</span>${W.links.map((x,i)=>`<label class="hv" style="align-items:center"><input type="checkbox" data-l="${i}" ${x.on?'checked':''}><div style="flex:1;min-width:0"><b>${esc(x.name)}</b> <small>${esc(x.url)}</small></div>${x.kw?`<span class="kw">${esc(x.kw)}</span>`:''}</label>`).join('')}</div>`:''}
         ${''}
         <div class="fld" style="margin-top:10px"><span>Kendi adresin</span><div style="display:flex;gap:6px"><input class="tin" id="oLN" placeholder="Ad" style="width:30%"><input class="tin" id="oLU" placeholder="https://…" style="flex:1"><input class="tin" id="oLK" placeholder="kısayol" style="width:18%"><button class="btn sm" id="oLAdd">Ekle</button></div></div>
         ${W.custom.map(x=>`<div class="hv"><b>${esc(x.name)}</b> <small>${esc(x.url)}</small></div>`).join('')}
         <p class="hint">Chrome geçmişinden öneriler daha sonra Bağlantılar › “Chrome geçmişinden öner”de.</p>`; }
-    if(step===4){ title='Yapay zekâ ✨'; sub='Asistan sorularını, çeviriyi ve not düzenlemeyi yapay zekâyla yapar. Dosyalarına erişmez.';
+    if(step===5){ title='Yapay zekâ ✨'; sub='Asistan sorularını, çeviriyi ve not düzenlemeyi yapay zekâyla yapar. Dosyalarına erişmez.';
       const ai=S.L?.ai||{};
       body=`<div class="scard" style="padding:12px 14px"><b>Claude Code</b> — ${ai.available?'<span class="st ok">● kurulu</span>':'<span class="st off">kurulu değil</span>'}
           ${ai.available?'':`<p class="hint">Kurmak için Terminal'de: <code>npm install -g @anthropic-ai/claude-code</code> sonra <code>claude</code> ile bir kez giriş yap. Kurmadan da Daypad'in yapay zekâ dışındaki her özelliği çalışır.</p>`}
           <p class="hint">Claude Code yerine <b>Anthropic API, OpenAI, Gemini</b> ya da bilgisayarında çalışan bir model (<b>Ollama, LM Studio</b>) de bağlayabilirsin: Bağlantılar › Yapay zekâ.</p>
           ${toggle('oAiOn','Yapay zekâ özellikleri açık','Soru-cevap, çeviri, not düzenleme, haftalık özet',W.ai.enabled)}</div>
+        <div class="scard" style="padding:12px 14px;margin-top:10px"><b>Yerel model — bu bilgisayarda, dışarı çıkmaz</b><div id="oLai">${localAiHTML(W.lai,'oL')}</div></div>
         <label class="fld" style="margin-top:10px"><span>Kendinden kısaca bahset (isteğe bağlı) — cevaplar buna göre şekillenir</span><textarea class="tin" id="oAbout" rows="3" style="width:100%" placeholder="ör. Platform ekibinde SRE'yim; Kubernetes, OpenSearch ile çalışıyorum">${esc(W.ai.about)}</textarea></label>
         ${''}`; }
-    if(step===5){ title='Uygulamaların 🔌'; sub='Bilgisayarında Daypad ile çalışabilen uygulamalara baktım. Eklemek istediklerini seç — sonra Ayarlar › Eklentiler\'den değiştirebilirsin.';
+    if(step===6){ title='Uygulamaların 🔌'; sub='Bilgisayarında Daypad ile çalışabilen uygulamalara baktım. Eklemek istediklerini seç — sonra Ayarlar › Eklentiler\'den değiştirebilirsin.';
       if(!W.inst) body='<div class="empty"><div class="spinner"></div></div>';
       else { const I=W.inst, rows=ONB_ADDONS.filter(a=>I[a.det]);
         body = rows.length?rows.map(a=>toggle('oAd_'+a.k, a.n, a.d, !!d.addons?.[a.k])).join('') : '<p class="hint">Uyumlu bir uygulama bulamadım. Sonradan kurarsan Ayarlar › Eklentiler\'den ekleyebilirsin.</p>';
         const miss=ONB_ADDONS.filter(a=>!I[a.det]); if(miss.length && rows.length) body+=`<p class="hint" style="margin-top:10px">Bulunamayanlar: ${miss.map(a=>esc(a.n)).join(', ')} — kurarsan sonradan eklenebilir.</p>`; } }
-    if(step===6){ title='Son dokunuşlar ✨'; sub='Asistanın, gizliliğin ve izinler.';
+    if(step===7){ title='Son dokunuşlar ✨'; sub='Asistanın, gizliliğin ve izinler.';
       body=`<label class="fld"><span>Asistanının adı</span><input class="tin" id="oAName" value="${esc(d.assistant.name)}"></label>
         ${toggle('oChat','Konuşkan olsun','Ara sıra ipucu ve hatırlatma baloncukları',d.assistant.chatty)}
         <ul class="bul" style="margin-top:12px">
@@ -2377,14 +2467,18 @@ function onboarding(){
     if(step===0){ bindSeg('oLang', async v=>{ await saveSettings({lang:v}); await i18nInit(v); d.lang=v; render(); });
       $('#oName').oninput=e=>d.profile.name=e.target.value.trim(); bindAvatarGrid('oAv', patch=>{ Object.assign(d.profile,patch); preview(); render(); }); }
     if(step===1){ bindAccent('oAcc', c=>{ d.theme.accent=c; preview(); render(); }); bindSeg('oMode', v=>{ d.theme.mode=v; preview(); }); }
-    if(step===3){ $$('[data-l]').forEach(c=>c.onchange=()=>W.links[+c.dataset.l].on=c.checked);
+    if(step===4){ $$('[data-l]').forEach(c=>c.onchange=()=>W.links[+c.dataset.l].on=c.checked);
       $('#oLAdd').onclick=()=>{ const u=$('#oLU').value.trim(); if(!/^https?:\/\/./.test(u)) return toast('Adres https:// ile başlamalı'); W.custom.push({name:$('#oLN').value.trim()||host(u), url:u, kw:$('#oLK').value.trim()||undefined, group:'Adresler'}); render(); }; }
+    if(step===3 && !W.ncfg){ W.ncfg=await loadNcfg(); if(W.ncfg) return render(); }
+    if(step===3 && W.ncfg){ notesCfgBind(W.ncfg,'oN',nc=>{ W.ncfg=nc; render(); }); }
+    if(step===5 && !W.lai){ W.lai=await api('/api/localai').catch(()=>({running:[],models:[]})); return render(); }
+    if(step===5 && W.lai){ localAiBind(W.lai,'oL',nl=>{ W.lai=nl; render(); }); }
     if(step===2 && !W.fold){ W.fold=await api('/api/folders').catch(()=>null); if(W.fold) return render(); }
     if(step===2 && W.fold){ foldersBind(W.fold,'oF',nf=>{ W.fold=nf; render(); },()=>{ W.rootChanged=true; }); }
-    if(step===4){ $('#oAiOn').onchange=e=>W.ai.enabled=e.target.checked; $('#oAbout').oninput=e=>W.ai.about=e.target.value; }
-    if(step===5 && !W.inst){ W.inst=(await api('/api/addons').catch(()=>({}))).installed||{}; return render(); }
-    if(step===5){ d.addons=d.addons||{}; ONB_ADDONS.forEach(a=>{ const c=$('#oAd_'+a.k); if(c) c.onchange=e=>d.addons[a.k]=e.target.checked; }); }
-    if(step===6){ $('#oAName').oninput=e=>d.assistant.name=e.target.value.trim()||'Asistan'; $('#oChat').onchange=e=>d.assistant.chatty=e.target.checked; }
+    if(step===5){ $('#oAiOn').onchange=e=>W.ai.enabled=e.target.checked; $('#oAbout').oninput=e=>W.ai.about=e.target.value; }
+    if(step===6 && !W.inst){ W.inst=(await api('/api/addons').catch(()=>({}))).installed||{}; return render(); }
+    if(step===6){ d.addons=d.addons||{}; ONB_ADDONS.forEach(a=>{ const c=$('#oAd_'+a.k); if(c) c.onchange=e=>d.addons[a.k]=e.target.checked; }); }
+    if(step===7){ $('#oAName').oninput=e=>d.assistant.name=e.target.value.trim()||'Asistan'; $('#oChat').onchange=e=>d.assistant.chatty=e.target.checked; }
     $('#oNext').onclick=async()=>{ if(step<N-1){ step++; render(); return; } await finish(); };
     $('#oBack') && ($('#oBack').onclick=()=>{ step--; render(); });
     $('#oSkip').onclick=()=>finish(true);
@@ -2676,8 +2770,9 @@ function claudeDiagHTML(x){
     <div>Ortam değişkenleri: ${x.env?.length?x.env.map(e=>`<code>${esc(e)}</code>`).join(' '):'yok'}</div>
     ${tips.length?`<ul style="margin:6px 0 0 18px">${tips.map(t=>`<li>${t}</li>`).join('')}</ul>`:''}</div>`;
 }
+async function renderLocalAi(L){ const b=$('#aiLocal'); if(!b) return; L=L||await api('/api/localai').catch(()=>null); if(!L) return; b.innerHTML=localAiHTML(L,'cL'); localAiBind(L,'cL',nl=>renderLocalAi(nl)); }
 async function renderAiProv(){
-  const box=$('#aiProv'); if(!box) return;
+  const box=$('#aiProv'); if(!box) return; setTimeout(renderLocalAi,0);
   let s; try{ s=await api('/api/ai/providers'); }catch(e){ box.innerHTML=`<small style="color:var(--bad)">${esc(e.message)}</small>`; return; }
   const p=s.provider, I=AIP_INFO[p]||{}, cf=(s.configured||{})[p]||{};
   if(p==='claude-cli'){
@@ -2758,6 +2853,7 @@ async function renderIntegrations(){
       ${toggle('iAiOn',`${esc(S.settings.assistant.name)} yapay zekâ kullansın`, ai.available?`${esc(ai.name||'Claude Code')} ile · araçlar kapalı: dosya okuyamaz, komut çalıştıramaz`:`${esc(ai.name||'Claude Code')}: ${esc(ai.reason||'kurulu değil')}`, ai.enabled)}
       <div class="fld"><span>Hangi yapay zekâ?</span>${segc('iAiP',[['claude-cli','Claude Code'],['anthropic','Anthropic API'],['openai','OpenAI'],['gemini','Gemini'],['compat','Diğer / yerel']],S.settings.ai?.provider||'claude-cli')}</div>
       <div id="aiProv"><div class="empty" style="padding:8px"><div class="spinner"></div></div></div>
+      <div class="scard" style="padding:10px 12px;margin:10px 0"><b>Yerel model — bu bilgisayarda, dışarı çıkmaz</b><div id="aiLocal"></div></div>
       <label class="fld"><span>Kendini tanıt (cevaplar buna göre şekillenir)</span><textarea class="tin" id="iAbout" style="height:70px;padding:8px 12px;resize:vertical">${esc(S.settings.ai?.about||'')}</textarea></label>
       <button class="btn" id="iAiTest">${sparkle} Dene</button></section>
   </div>
@@ -3364,6 +3460,29 @@ $('#selChip').onclick=async()=>{ const chip=$('#selChip'), pop=$('#selPop'), t=c
 document.addEventListener('click', e=>{ const c=e.target.closest('[data-copytext]'); if(c){ e.preventDefault(); navigator.clipboard.writeText(c.dataset.copytext).then(()=>toast('Kopyalandı')).catch(()=>toast('Kopyalanamadı')); return; }
   const u=e.target.closest('a[data-url]'); if(u){ e.preventDefault(); api('/api/launch',{item:{type:'url',url:u.dataset.url,name:'Bağlantı'}}).catch(err=>toast(err.message)); } });
 
+/* ---------- PDF (Mac: Daypad uygulamasi A4 PDF'i Indirilenler'e kaydeder; Windows: yazdirma > PDF olarak kaydet) ---------- */
+function pdfDoc(title, bodyHTML){
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+    body{font:12.5pt/1.55 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#111;margin:0}
+    h1{font-size:20pt;margin:0 0 10pt} h2{font-size:15pt;margin:14pt 0 6pt} h3{font-size:13pt;margin:12pt 0 4pt}
+    pre,code{font:10pt/1.45 ui-monospace,Menlo,Consolas,monospace;background:#f3f4f6;border-radius:4px} pre{padding:8pt;white-space:pre-wrap;page-break-inside:avoid}
+    img{max-width:100%} table{border-collapse:collapse} td,th{border:1px solid #ccc;padding:3pt 6pt} a{color:#1d4ed8}
+    @page{size:A4;margin:16mm} .meta{color:#666;font-size:9.5pt;margin-bottom:12pt;border-bottom:1px solid #ddd;padding-bottom:6pt}</style></head>
+    <body>${/<h1/i.test(bodyHTML)?'':`<h1>${esc(title)}</h1>`}<div class="meta">${esc(new Date().toLocaleString(LOC()))} · Daypad</div>${bodyHTML}</body></html>`;
+}
+let _pdfT=null;
+window.daypadPdfDone=(ok,arr)=>{ clearTimeout(_pdfT); toast(ok?'PDF İndirilenler\'e kaydedildi ✓':'PDF oluşturulamadı'); };
+function exportPdf(title, bodyHTML){
+  const doc=pdfDoc(title||'Not', bodyHTML||'');
+  const h=window.webkit?.messageHandlers?.duzen;
+  if(h){ h.postMessage({pdf:doc, name:title||'Not'}); toast('PDF hazırlanıyor…');
+    _pdfT=setTimeout(()=>toast('PDF oluşmadıysa Daypad uygulamasını güncelle (install-app.sh)'),15000); return; }
+  // Windows / tarayici: yazdirma penceresi — "PDF olarak kaydet" ya da "Microsoft Print to PDF"
+  const f=document.createElement('iframe'); f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
+  f.onload=()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ toast('Yazdırılamadı: '+e.message); } setTimeout(()=>f.remove(),60000); };
+  f.srcdoc=doc; toast('Yazdırma penceresinde “PDF olarak kaydet”i seç');
+}
+
 /* ---------- NOT DUZENLEME (AI, onizlemeli) ---------- */
 async function noteFormat(src, ctx){
   let alive=true;
@@ -3372,6 +3491,7 @@ async function noteFormat(src, ctx){
   if(!alive) return;
   const acts=[['Vazgeç',''],['Kopyala','',()=>{ navigator.clipboard.writeText(r.text); toast('Markdown kopyalandı'); }],['Karalamaya al','',()=>npNewPage(r.text)]];
   if(ctx?.replacePad) acts.push(['Bu sayfanın yerine koy','',()=>ctx.replacePad(r.text)]);
+  acts.push(['PDF','',()=>{ const t=(r.text.split('\n').find(x=>x.trim())||'Not').replace(/^#+\s*/,''); exportPdf(t, renderMD(r.text)); return false; }]);
   acts.push(['Yeni not olarak kaydet','pri',async()=>{ try{ await api('/api/note',{text:r.text, markdown:true}); S.notes=[]; toast('Düzenlenmiş hali yeni not olarak eklendi ✓ Orijinal olduğu gibi duruyor.'); if(S.view==='notes') loadNotes(true); }catch(e){ toast(e.message); } }]);
   modal('✨ Düzenlenmiş hali — önizleme', `<div class="fmtcmp"><div><small>ÖNCE</small><pre>${esc((r.original||'').slice(0,8000))}</pre></div><div><small>SONRA</small><div class="fmtmd">${renderMD(r.text)}</div></div></div>
     <p class="hint">Hiçbir şey kendiliğinden kaydedilmez. “Yeni not olarak kaydet” orijinal notu değiştirmeden düzenlenmiş halini ekler.</p>`, acts, {wide:true}); }

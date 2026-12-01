@@ -44,6 +44,7 @@ import organize as ORG  # noqa: E402
 import agent as AG  # noqa: E402
 import media as MED  # noqa: E402
 import notestore as NS  # noqa: E402
+import localai as LAI  # noqa: E402
 import icscal as ICS  # noqa: E402  (Windows/Linux: takvim aboneligi)
 import winmail as WM  # noqa: E402  (Windows: Outlook)  (Mac: Apple Notlar, diger: Daypad notlari)
 NOTES_TRASH_LOG = D.DATA_DIR / "notes-trash.json"
@@ -202,6 +203,49 @@ def folders_save(b):
     D.save_settings({"folders": new})
     reindex_bg()
     return folders_info()
+
+
+# ---------------------------------------------------------------- not araci (Daypad / Apple / klasor / Notion / OneNote)
+
+def notes_config():
+    c = NS.conf()
+    out = {"provider": NS.kind(), "chosen": c.get("provider") or "", "apple": NS.APPLE, "win": os.name == "nt",
+           "folder": c.get("folder") or "", "editor": c.get("editor") or "", "editors": NS.editors(),
+           "daypad_dir": str(D.ROOT_DIR / "Notlar")}
+    try:
+        import notion as NO
+        out["notion"] = {"connected": bool(NO.token()), "parent": c.get("notion_parent") or "", "parent_title": c.get("notion_parent_title") or ""}
+    except Exception:
+        out["notion"] = {"connected": False}
+    if os.name == "nt":
+        import onenote as ON
+        out["onenote"] = {"available": ON.available(), "section": c.get("onenote_section") or "", "section_title": c.get("onenote_section_title") or ""}
+    return out
+
+
+def notes_config_save(b):
+    cur = dict(NS.conf())
+    pv = b.get("provider", cur.get("provider", ""))
+    if pv and pv not in NS.PROVIDERS:
+        raise ValueError("bilinmeyen not aracı")
+    if pv == "apple" and not NS.APPLE:
+        raise ValueError("Apple Notlar yalnızca Mac'te")
+    if pv == "onenote" and os.name != "nt":
+        raise ValueError("OneNote bağlantısı yalnızca Windows'ta")
+    if "folder" in b:
+        f = str(b.get("folder") or "")
+        if f and not os.path.isdir(f):
+            raise ValueError("klasör bulunamadı")
+        cur["folder"] = f
+    if pv == "folder" and not cur.get("folder"):
+        raise ValueError("önce bir klasör seç")
+    for k in ("editor", "notion_parent", "notion_parent_title", "onenote_section", "onenote_section_title", "notion_app"):
+        if k in b:
+            cur[k] = b[k]
+    cur["provider"] = pv
+    D.save_settings({"notes": cur})
+    threading.Thread(target=lambda: notes_list(force=True), daemon=True).start()
+    return notes_config()
 
 
 # ---------------------------------------------------------------- kasa
@@ -801,6 +845,18 @@ class H(BaseHTTPRequestHandler):
                 return self._json(D.load_settings())
             if p == "/api/folders":
                 return self._json(folders_info())
+            if p == "/api/notes/config":
+                return self._json(notes_config())
+            if p == "/api/notion/pages":
+                import notion as NO
+                return self._json({"pages": NO.pages(q.get("q", ""), limit=60)})
+            if p == "/api/onenote/sections":
+                import onenote as ON
+                return self._json({"sections": ON.sections()})
+            if p == "/api/localai":
+                return self._json(LAI.status())
+            if p == "/api/localai/progress":
+                return self._json(LAI.progress())
             if p == "/api/avatar":
                 f = D.DATA_DIR / "avatar.png"
                 return self._file(str(f), "image/png") if f.exists() else self._send(404)
@@ -1052,12 +1108,27 @@ class H(BaseHTTPRequestHandler):
                 return self._json({"started": True})
             if p == "/api/folders":
                 return self._json(folders_save(b))
+            if p == "/api/notes/config":
+                return self._json(notes_config_save(b))
+            if p == "/api/notion/token":
+                import notion as NO
+                return self._json(NO.clear_token() if b.get("remove") else NO.set_token(b.get("token", "")))
+            if p == "/api/localai/install":
+                return self._json(LAI.install())
+            if p == "/api/localai/start":
+                return self._json(LAI.start())
+            if p == "/api/localai/pull":
+                return self._json(LAI.pull(str(b.get("model", ""))))
+            if p == "/api/localai/use":
+                r = LAI.use(str(b.get("base_url", "")), str(b.get("model", "")))
+                return self._json(r)
             if p == "/api/pickfolder":
                 got = HOST.pick_folder(str(b.get("title") or "Klasör seç")[:80])
                 return self._json({"path": got})
             if p == "/api/settings":
                 b = dict(b)
                 b.pop("folders", None)  # klasor ayarlari yalnizca /api/folders uzerinden (dogrulamali)
+                b.pop("notes", None)  # not araci yalnizca /api/notes/config uzerinden
                 confirmed = b.pop("_confirm", False)
                 tm = b["terminal"].get("mode") if isinstance(b.get("terminal"), dict) else None
                 if tm == "iterm" and not confirmed:

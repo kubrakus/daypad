@@ -191,6 +191,25 @@ try:
     check(TMP.lower().startswith(S.HOME.lower()), "izin kaldirilinca ek klasor kapandi")
 except PermissionError:
     check(True, "izin kaldirilinca ek klasor kapandi")
+# Not araci: Markdown klasoru (Obsidian vb.) — ekle / oku / sil (.trash) / geri al
+import notestore as NS  # noqa: E402
+import onenote as ON  # noqa: E402
+nv = __import__("pathlib").Path(TMP) / "Kasa-disi-notlar"
+(nv / "Proje").mkdir(parents=True, exist_ok=True)
+(nv / "Proje" / "toplanti.md").write_text("# Toplantı notu\nKubernetes yükseltme", encoding="utf-8")
+cfg = api("/api/notes/config", {"provider": "folder", "folder": str(nv).replace("\\", "/")})
+check(cfg["provider"] == "folder", "not araci: Markdown klasoru secildi")
+ra = NS.read_all()
+check("Toplantı notu" in ra["names"], "klasordeki notlar okunuyor (alt klasor dahil)")
+nid = NS.add("# Yeni fikir\nmadde", markdown=True)
+check((nv / "Yeni fikir.md").exists(), "yeni not klasore .md olarak yazildi")
+check(NS.delete(nid).get("ok") and (nv / ".trash" / "Yeni fikir.md").exists(), "silinen not .trash klasorune tasindi")
+check(NS.restore(NS.trash()[0]["id"]).get("ok") and (nv / "Yeni fikir.md").exists(), "not geri alindi")
+check(isinstance(cfg.get("editors"), list) and any(e["name"] == "Notepad" for e in cfg["editors"]), f"duzenleyiciler listeleniyor ({[e['name'] for e in cfg['editors']]})")
+check(isinstance(ON.available(), bool), f"OneNote kontrolu hatasiz (kurulu: {ON.available()})")
+api("/api/notes/config", {"provider": "daypad"})
+L = api("/api/localai")
+check(isinstance(L.get("running"), list) and L.get("ram_gb", 0) > 0, f"yerel yapay zeka durumu ({L.get('ram_gb')} GB, kurulum: {L.get('installer') or 'yok'})")
 c1, c2 = D.db(), D.db()
 c1.execute("BEGIN IMMEDIATE"); c1.execute("INSERT OR REPLACE INTO opens VALUES('x',1,1)")
 check(c2.execute("SELECT count(*) FROM files").fetchone() is not None, "indeks yazilirken okuma kilitlenmiyor (WAL)")
