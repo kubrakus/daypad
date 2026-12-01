@@ -21,7 +21,8 @@ FAILS = []
 
 
 def check(cond, msg):
-    print(("OK   " if cond else "FAIL ") + msg, flush=True)
+    # sys.__stdout__: sunucunun arka plan indekslemesi sys.stdout'u gecici olarak yonlendirir; sonuclar kaybolmasin
+    print(("OK   " if cond else "FAIL ") + msg, flush=True, file=sys.__stdout__)
     if not cond:
         FAILS.append(msg)
 
