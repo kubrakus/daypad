@@ -160,9 +160,17 @@ check(('const HOME = "' + fwd + '"').encode() in urllib.request.urlopen(f"http:/
 ls = api("/api/ls?" + urllib.parse.urlencode({"path": fwd}))
 check(ls.get("path", "").replace("\\", "/") == ls.get("path") and all("\\" not in e["path"] for e in ls.get("entries", [])),
       "dosya listesi '/' bicimli yollar donduruyor")
-sub = next((e["path"] for e in ls.get("entries", []) if e.get("is_dir")), None)
+sub = next((e["path"] for e in ls.get("entries", []) if e.get("is_dir") and e["name"] in ("Desktop", "Documents", "Downloads")), None)
 if sub:
-    check(api("/api/ls?" + urllib.parse.urlencode({"path": sub})).get("path") == sub, "alt klasore gezinme calisiyor")
+    try:
+        check(api("/api/ls?" + urllib.parse.urlencode({"path": sub})).get("path") == sub, f"alt klasore gezinme calisiyor ({sub})")
+    except urllib.error.HTTPError as e:
+        check(False, f"alt klasore gezinme: {e.code} {e.read()[:200]!r}")
+try:
+    api("/api/ls?" + urllib.parse.urlencode({"path": fwd + "/AppData"}))
+    check(False, "AppData kapali olmali")
+except urllib.error.HTTPError as e:
+    check(e.code == 403, "AppData gezinmeye kapali")
 F = api("/api/folders")
 check(any(d["path"].upper().startswith("C:") for d in F["drives"]), f"diskler listeleniyor ({[d['label'] for d in F['drives']]})")
 check(F["root_lock"] == "vault", "kasa varken Daypad klasoru degistirilemiyor")
