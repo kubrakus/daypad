@@ -30,6 +30,7 @@ jobs:
         run: |
           pyinstaller --noconfirm --windowed --name Daypad --paths . \
             --collect-submodules host \
+            --collect-submodules winrt --hidden-import win32com.client --hidden-import pythoncom --collect-data tzdata \
             --add-data "ui;ui" --add-data "rules.default.json;." --add-data "edition.json;." \
             --add-data "LICENSE;." --add-data "NOTICE;." --add-data "THIRD_PARTY_NOTICES.txt;." \
             packaging/windows/desktop.py

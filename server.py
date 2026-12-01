@@ -43,7 +43,9 @@ import snippets as SNP  # noqa: E402
 import organize as ORG  # noqa: E402
 import agent as AG  # noqa: E402
 import media as MED  # noqa: E402
-import notestore as NS  # noqa: E402  (Mac: Apple Notlar, diger: Daypad notlari)
+import notestore as NS  # noqa: E402
+import icscal as ICS  # noqa: E402  (Windows/Linux: takvim aboneligi)
+import winmail as WM  # noqa: E402  (Windows: Outlook)  (Mac: Apple Notlar, diger: Daypad notlari)
 NOTES_TRASH_LOG = D.DATA_DIR / "notes-trash.json"
 SCRATCH = D.DATA_DIR / "scratch.json"  # karalama defteri (yerel, Apple Notes'a sadece onayla gider)
 
@@ -723,6 +725,10 @@ class H(BaseHTTPRequestHandler):
                 return self._json(PIM.iterm_theme() or {})
             if p == "/api/calendar" and not D.addon_on("calendar"):
                 return self._json({"events": [], "disabled": True})
+            if p == "/api/calendar/ics":
+                return self._json({"items": ICS.masked()})
+            if p == "/api/calendar" and not HOST.CAPS["apple_calendar"]:
+                return self._json(ICS.calendar(int(q.get("days", 7)), force=q.get("force") == "1"))
             if p == "/api/calendar":
                 return self._json(PIM.calendar(int(q.get("days", 7)), force=q.get("force") == "1"))
             if p == "/api/scratch":
@@ -767,11 +773,11 @@ class H(BaseHTTPRequestHandler):
             if p == "/api/addons":
                 mail_dir = D.HOME / "Library" / "Mail"
                 return self._json({"addons": D.load_settings().get("addons", {}),
-                                   "installed": {"slack": HOST.app_installed("Slack"),
+                                   "installed": {"slack": HOST.CAPS["slack"] and HOST.app_installed("Slack"),
                                                  "spotify": HOST.app_installed("Spotify"),
-                                                 "music": HOST.CAPS["media"] and (HOST.app_installed("Spotify") or HOST.app_installed("Music")),
-                                                 "mail": HOST.CAPS["apple_mail"] and mail_dir.exists() and any(mail_dir.glob("V*")),
-                                                 "calendar": HOST.CAPS["apple_calendar"]}})
+                                                 "music": HOST.CAPS["music"] and (HOST.app_installed("Spotify") or HOST.app_installed("Music") or HOST.NAME == "win"),
+                                                 "mail": HOST.CAPS["mail"] and (not HOST.CAPS["apple_mail"] or (mail_dir.exists() and any(mail_dir.glob("V*")))),
+                                                 "calendar": HOST.CAPS["calendar"]}})
             if p == "/api/media/now":
                 if not D.addon_on("music"):
                     return self._json({"running": False, "disabled": True})
@@ -833,6 +839,13 @@ class H(BaseHTTPRequestHandler):
                 return self._json(PIM.mail_message(int(q.get("i", 0)), q.get("id", ""), mark=q.get("mark", "1") == "1"))
             if p.startswith("/api/mail") and not D.addon_on("mail"):
                 return self._json({"state": "disabled", "messages": [], "unread": 0, "accounts": []})
+            if p == "/api/mail" and HOST.NAME == "win":
+                if not WM.available():
+                    return self._json({"state": "mail_setup", "reason": "outlook", "messages": [], "unread": 0, "accounts": []})
+                try:
+                    return self._json(WM.inbox_brief(int(q.get("n", 15))))
+                except Exception as e:  # noqa
+                    return self._json({"state": "error", "error": str(e)[:160], "messages": [], "unread": 0})
             if p == "/api/mail":
                 st = X.status()
                 if not st["connected"]:
@@ -1156,6 +1169,13 @@ class H(BaseHTTPRequestHandler):
             if p == "/api/launch":
                 L.launch(b.get("item") or {}, b.get("q"))
                 return self._json({"ok": True})
+            if p == "/api/calendar/ics":  # takvim aboneligi ekle/kaldir (adres gizli saklanir)
+                try:
+                    return self._json({"items": ICS.add(b["add"]) if b.get("add") else ICS.remove(int(b.get("remove", -1)))})
+                except ValueError as e:
+                    return self._json({"error": str(e)}, 400)
+            if p == "/api/mail/open":  # Windows: mesaji Outlook'ta ac
+                return self._json(WM.open_message(b.get("id", "")))
             if p == "/api/ai/key":  # anahtar Anahtar Zinciri'ne gider, ayar dosyasina yazilmaz
                 try:
                     if b.get("remove"):
@@ -1354,7 +1374,7 @@ def main():
     def morning_extra():
         try:
             import datetime as _dt
-            cal = PIM.calendar(1) if D.addon_on("calendar") else {"events": []}
+            cal = ((PIM.calendar(1) if HOST.CAPS["apple_calendar"] else ICS.calendar(1)) if D.addon_on("calendar") else {"events": []})
             today = _dt.date.today().isoformat()
             n = sum(1 for e in cal.get("events", []) if not e.get("allDay") and e.get("status") != "declined"
                     and _dt.datetime.fromisoformat(e["start"].replace("Z", "+00:00")).astimezone().date().isoformat() == today)
@@ -1368,7 +1388,7 @@ def main():
         """Mail motoru: kapaliysa gizli baslat; .emlx dizinini isit."""
         while True:
             try:
-                if D.addon_on("mail") and X.status().get("connected"):
+                if HOST.CAPS["apple_mail"] and D.addon_on("mail") and X.status().get("connected"):
                     X.ensure_mail()
                     X._emlx_map()
             except Exception:

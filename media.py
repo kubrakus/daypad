@@ -1,7 +1,65 @@
 """Müzik çalar kontrolü — Spotify (yoksa Apple Müzik). Uygulama kapalıysa ASLA kendiliğinden açmaz (sadece arama/çal isteğinde).
 İlk kullanımda macOS 'Daypad, Spotify'ı kontrol etmek istiyor' diye bir kez izin sorar."""
+import os
 import subprocess
+import sys
 import urllib.parse
+
+WIN = sys.platform == "win32"
+
+
+# ---------------------------------------------------------------- Windows: ortak medya kontrolleri (SMTC)
+# Spotify, tarayicida YouTube, Medya Oynatici ... Windows'un "su an calan" paneline ne yaziyorsa onu kontrol eder.
+
+def _win_session():
+    import asyncio
+
+    from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as M
+
+    async def go():
+        return (await M.request_async()).get_current_session()
+    return asyncio.run(go()), asyncio
+
+
+def _win_now():
+    try:
+        s, asyncio = _win_session()
+    except Exception as e:
+        return {"running": False, "error": str(e)[:120]}
+    if s is None:
+        return {"running": False}
+
+    async def props():
+        return await s.try_get_media_properties_async()
+    p = asyncio.run(props())
+    info, tl = s.get_playback_info(), s.get_timeline_properties()
+    state = {4: "playing", 5: "paused"}.get(int(info.playback_status), "stopped")
+    app = (s.source_app_user_model_id or "").split("!")[0]
+    player = "Spotify" if "spotify" in app.lower() else ("Tarayıcı" if any(b in app.lower() for b in ("chrome", "msedge", "firefox")) else app)
+    secs = lambda t: t.total_seconds() if hasattr(t, "total_seconds") else 0
+    return {"running": True, "player": player, "name": p.title or "", "artist": p.artist or "", "album": p.album_title or "",
+            "state": state, "duration": secs(tl.end_time), "position": secs(tl.position), "artwork": ""}
+
+
+def _win_cmd(c, q=""):
+    if c == "search":
+        q = (q or "").strip()
+        if not q:
+            raise ValueError("ne aranacak?")
+        os.startfile("spotify:search:" + urllib.parse.quote(q))  # Spotify yoksa Windows uygun uygulamayi sorar
+        return {"ok": True, "player": "Spotify", "searched": q, "played": False}
+    s, asyncio = _win_session()
+    if s is None:
+        raise RuntimeError("Şu an çalan bir şey yok")
+    fn = {"playpause": s.try_toggle_play_pause_async, "play": s.try_play_async, "pause": s.try_pause_async,
+          "next": s.try_skip_next_async, "previous": s.try_skip_previous_async}.get(c)
+    if not fn:
+        raise ValueError("bilinmeyen komut")
+
+    async def go():
+        return await fn()
+    asyncio.run(go())
+    return {"ok": True, "player": "Windows"}
 
 APPS = (("Spotify", "/Applications/Spotify.app"), ("Music", "/System/Applications/Music.app"))
 
@@ -25,6 +83,8 @@ def player():
 
 
 def now():
+    if WIN:
+        return _win_now()
     p = player()
     if not p:
         import os
@@ -54,6 +114,8 @@ def now():
 
 
 def cmd(c, q=""):
+    if WIN:
+        return _win_cmd(c, q)
     p = player()
     if c == "search":
         q = (q or "").strip()

@@ -1254,7 +1254,7 @@ const CMD_EN = [
 ];
 function i18nCmd(t){ if(I18N.lang==='tr') return t; for(const [re,to] of CMD_EN){ if(re.test(t)) return t.replace(re,to); } return t; }
 // Platformda olmayan ozellikler (ör. Windows'ta Apple Notlar) arayuzde hic gorunmez: /api/caps
-const CAPS_ALL = {apple_notes:true, apple_mail:true, apple_calendar:true, iterm:true, media:true, vault:true, terminal:true, screen_share_detect:true, ocr:true, slack_notifications:true};
+const CAPS_ALL = {mail:true, calendar:true, music:true, slack:true, apple_notes:true, apple_mail:true, apple_calendar:true, iterm:true, media:true, vault:true, terminal:true, screen_share_detect:true, ocr:true, slack_notifications:true};
 const cap = k => (S.caps||CAPS_ALL)[k] !== false;
 const S = { caps:null, platform:'mac', settings:null, vault:{}, privateSrcs:new Set(), vcwd:null, ventries:[], view:'home', cwd:null, entries:[], pins:new Set(), sort:'mtime', mode:'grid', sel:null, notes:[], noteSel:null, plan:null, ov:null };
 
@@ -2044,13 +2044,13 @@ function hslToHex(h,s,l){ s/=100; l/=100; const k=n=>(n+h/30)%12, a=s*Math.min(l
 function orgHas(st){ st=st||S.settings||{}; const O=st.org||{};
   const AD=st.addons||{};
   return {
-          slack:!!AD.slack && cap('slack_notifications'), music:!!AD.music && cap('media'), mail:AD.mail!==false && cap('apple_mail'), calendar:AD.calendar!==false && cap('apple_calendar'), orgEd:(O.edition||'generic')!=='generic',
+          slack:!!AD.slack && cap('slack'), music:!!AD.music && cap('music'), mail:AD.mail!==false && cap('mail'), calendar:AD.calendar!==false && cap('calendar'), orgEd:(O.edition||'generic')!=='generic',
           }; }
 function applySettings(st){
   for(const [k,c] of [['apple_notes','notes'],['vault','vault'],['terminal','term'],['iterm','iterm']]) document.documentElement.classList.toggle('cap-no-'+c, !cap(k));
   S.settings = st; S.has = orgHas(st); scheduleDockIcon();
   try{ const it=st.terminal?.mode==='iterm'; $('#bTerm .lbl').textContent = it?'Terminal · iTerm':'Terminal'; $('#bTerm').title = it?'Terminal iTerm\u2019de açılır (Ayarlar › Terminal)':'Terminal (⌃`)'; }catch(e){}
-  try{ $('#bSlack').hidden=!S.has.slack; $('#bMusic').hidden=!S.has.music; $('#bMail').hidden=!S.has.mail; $('#bCal').hidden=!S.has.calendar; $$('.rb[data-v="mail"]').forEach(b=>b.hidden=!S.has.mail); if(!S.has.music) $('#mpChip').hidden=true; }catch(e){}
+  try{ $('#bSlack').hidden=!S.has.slack; $('#bMusic').hidden=!S.has.music; $('#bMail').hidden=!S.has.mail; $('#bCal').hidden=!S.has.calendar; $$('.rb[data-v="mail"]').forEach(b=>b.hidden=!S.has.mail || !cap('apple_mail')); if(!S.has.music) $('#mpChip').hidden=true; }catch(e){}
   const root=document.documentElement, a=/^#[0-9a-f]{6}$/i.test(st.theme.accent)?st.theme.accent:'#3b6cf6', [h,sat,l]=hexToHsl(a);
   root.style.setProperty('--acc', a);
   root.style.setProperty('--acc2', hslToHex((h+32)%360, sat, Math.min(Math.max(l,38),58)));
@@ -2212,10 +2212,13 @@ async function renderSettings(){
         <input class="pw" type="password" id="sOld" placeholder="Mevcut şifre"><input class="pw" type="password" id="sNew" placeholder="Yeni şifre (en az 8)"><button class="btn" id="sChg">Değiştir</button></details>`:`<button class="btn dark" onclick="show('vault')">${ico('lock')} Kasayı kur</button>`}</section>
     <section class="scard"><h3>${ico('ext')} Eklentiler</h3>
       <p class="hint" style="margin:0 0 8px">Kapalı eklenti ne üst çubukta görünür ne de arka planda çalışır. İstediğin zaman açabilirsin.</p>
-      ${!cap('slack_notifications')?'':toggle('adSlack','Slack','Slack\'in Mac\'e gönderdiği bildirimleri üst çubukta gösterir (Tam Disk Erişimi gerekir)',!!st.addons?.slack)}
-      ${!cap('media')?'':toggle('adMusic','Müzik','Spotify / Müzik için üst çubukta mini çalar ve “… çal” komutu',!!st.addons?.music)}
-      ${!cap('apple_mail')?'':toggle('adMail','Posta','Mail uygulamasındaki e-postaların üst çubukta ve ana sayfada',st.addons?.mail!==false)}
-      ${!cap('apple_calendar')?'':toggle('adCal','Takvim','Toplantıların, ajanda ve “sıradaki toplantı”',st.addons?.calendar!==false)}
+      ${!cap('slack')?'':toggle('adSlack','Slack',cap('apple_mail')?'Slack\'in Mac\'e gönderdiği bildirimleri üst çubukta gösterir (Tam Disk Erişimi gerekir)':'Slack\'in Windows\'a gönderdiği bildirimleri üst çubukta gösterir',!!st.addons?.slack)}
+      ${!cap('music')?'':toggle('adMusic','Müzik',cap('apple_mail')?'Spotify / Müzik için üst çubukta mini çalar ve “… çal” komutu':'Şu an çalan (Spotify, tarayıcı, medya oynatıcı) için üst çubukta mini çalar',!!st.addons?.music)}
+      ${!cap('mail')?'':toggle('adMail','Posta',cap('apple_mail')?'Mail uygulamasındaki e-postaların üst çubukta ve ana sayfada':'Outlook gelen kutun üst çubukta ve ana sayfada; mesaja tıklayınca Outlook\'ta açılır',st.addons?.mail!==false)}
+      ${!cap('calendar')?'':toggle('adCal','Takvim',cap('apple_calendar')?'Toplantıların, ajanda ve “sıradaki toplantı”':'Takvim aboneliğindeki (.ics) toplantıların, ajanda ve “sıradaki toplantı”',st.addons?.calendar!==false)}
+      ${cap('apple_calendar')||!st.addons?.calendar?'':`<div class="fld" id="icsBox"><span>Takvim abonelikleri</span><div id="icsList" class="hint">yükleniyor…</div>
+        <div style="display:flex;gap:6px;margin-top:6px"><input class="tin" id="icsIn" type="password" placeholder="Gizli takvim adresi (.ics)" autocomplete="off" style="flex:1"><button class="btn sm pri" id="icsAdd">Ekle</button></div>
+        <small class="hint">Google Takvim: Ayarlar › takvimin › “iCal biçiminde gizli adres”. Outlook: Ayarlar › Takvim › Paylaşılan takvimler › Takvim yayımla › ICS. Adres parola gibidir; Daypad onu Kimlik Bilgisi Yöneticisi'nde saklar.</small></div>`}
       ${''}</section>
     <section class="scard"><h3>${ico('refresh')} Hakkında</h3>
       <div class="credit"><b>Daypad</b> · Geliştiren: <b>${esc(AUTHOR.name)}</b> · <a href="#" id="sAuthor">GitHub ↗</a><br><small>Açık kaynak · ${esc(AUTHOR.license)} lisansı</small></div>
@@ -2256,6 +2259,10 @@ async function renderSettings(){
     if(k==='slack') loadSlack(); if(k==='music') loadMedia(); if(k==='mail') loadMail(true); if(k==='calendar') loadCal(true);
     if(!e.target.checked && P.popOpen===({slack:'slack',music:'media',mail:'mail',calendar:'cal'})[k]) popClose(); }; });
   $('#sAuthor').onclick=e=>{ e.preventDefault(); api('/api/launch',{item:{type:'url',url:AUTHOR.url,name:'GitHub'}}).catch(err=>toast(err.message)); };
+  if($('#icsBox')){ const paint=items=>{ $('#icsList').innerHTML=items.length?items.map((x,i)=>`<div style="display:flex;gap:6px;align-items:center">📅 <b>${esc(x.host)}</b> <small>${esc(x.hint)}</small><span class="sp"></span><button class="btn sm" data-icsrm="${i}">Kaldır</button></div>`).join(''):'Henüz abonelik yok.';
+      $$('[data-icsrm]').forEach(b=>b.onclick=async()=>{ const r=await api('/api/calendar/ics',{remove:+b.dataset.icsrm}); paint(r.items); loadCal(true); }); };
+    api('/api/calendar/ics').then(r=>paint(r.items)).catch(()=>{});
+    $('#icsAdd').onclick=async()=>{ const v=$('#icsIn').value.trim(); if(!v) return; try{ const r=await api('/api/calendar/ics',{add:v}); $('#icsIn').value=''; paint(r.items); toast('Takvim eklendi 📅'); loadCal(true); }catch(e){ toast(e.message); } }; }
   $('#sOnb').onclick=()=>onboarding(); $('#sIdx').onclick=async()=>{ await api('/api/index',{}); toast('İndeks arka planda yenileniyor'); };
 }
 
@@ -2264,8 +2271,8 @@ async function renderSettings(){
 const AUTHOR = { name:'Kübra Kuş', url:'https://github.com/kubrakus', license:'Apache 2.0' };
 // Sihirbazin sordugu entegrasyonlar: yalnizca bilgisayarda bulunanlar gosterilir
 const ONB_ADDONS = [
-  {k:'mail', det:'mail', n:'Posta (Mail)', d:'Mail uygulamasındaki hesaplarının e-postaları üst çubukta ve ana sayfada'},
-  {k:'calendar', det:'calendar', n:'Takvim', d:'Toplantıların, ajanda ve “sıradaki toplantı” hatırlatması'},
+  {k:'mail', det:'mail', get n(){ return cap('apple_mail')?'Posta (Mail)':'Posta (Outlook)'; }, get d(){ return cap('apple_mail')?'Mail uygulamasındaki hesaplarının e-postaları üst çubukta ve ana sayfada':'Outlook gelen kutun üst çubukta ve ana sayfada'; }},
+  {k:'calendar', det:'calendar', n:'Takvim', get d(){ return cap('apple_calendar')?'Toplantıların, ajanda ve “sıradaki toplantı” hatırlatması':'Takvim aboneliği (.ics) ile toplantıların; adresi sonra Ayarlar › Eklentiler\'den eklersin'; }},
   {k:'slack', det:'slack', n:'Slack', d:'Slack\'in gönderdiği bildirimler üst çubukta (Tam Disk Erişimi gerekir)'},
   {k:'music', det:'music', n:'Müzik çalar', d:'Spotify / Müzik için mini çalar ve “… çal” komutu'},
 ];
@@ -2782,6 +2789,7 @@ function evRow(e){
 }
 function agendaHTML(limitDays=2){
   if(!P.cal) return `<div class="empty" style="padding:20px"><div class="spinner"></div></div>`;
+  if(P.cal.setup) return `<div class="setup"><b>Takvim aboneliği ekle.</b> Ayarlar › Eklentiler › Takvim'den Google Takvim ya da Outlook'un gizli takvim adresini (.ics) ekle.</div>`;
   if(P.cal.error) return `<div class="setup"><b>Takvime erişilemedi.</b> ${esc(P.cal.error)}<br><button class="btn sm" style="margin-top:8px" onclick="api('/api/sysopen',{pane:'calendar-privacy'})">Gizlilik ayarlarını aç</button></div>`;
   const now=new Date(); let h='';
   for(let i=0;i<limitDays;i++){ const day=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);
@@ -2803,12 +2811,14 @@ function mailRow(m,i){
 function mailHTML(n=15){
   const M=P.mail;
   if(!M) return `<div class="empty" style="padding:20px"><div class="spinner"></div></div>`;
+  if(M.state==='mail_setup' && M.reason==='outlook') return `<div class="setup"><b>Klasik Outlook bulunamadı.</b> Daypad, bilgisayardaki klasik Outlook uygulamasının gelen kutusunu gösterir. “Yeni Outlook” bunu desteklemiyor.</div>`;
   if(M.state==='mail_setup') return `<div class="setup"><b>${M.reason==='fda'?'Posta için Tam Disk Erişimi gerekiyor.':'Mail\'de hesap bulunamadı.'}</b> Posta sekmesinde adımlar var.<br><button class="btn sm pri" style="margin-top:10px" onclick="popClose();show('mail')">Posta'ya git →</button></div>`;
   if(M.state==='error') return `<div class="setup"><b>E-postalara şu an ulaşılamıyor.</b> İnternet bağlantını kontrol et, birazdan kendiliğinden tekrar denenecek.<br><button class="btn sm" style="margin-top:8px" id="mRetry">Tekrar dene</button></div>`;
   return (M.messages||[]).slice(0,n).map(mailRow).join('') || `<div class="empty" style="padding:20px">Gelen kutusu boş 🎉</div>`;
 }
 function bindMail(root){
   root.querySelectorAll('.mrow').forEach(r=>r.onclick=e=>{ const m=P.mail.messages[+r.dataset.mi]; if(!m) return;
+    if(P.mail.source==='outlook') return api('/api/mail/open',{id:m.id}).then(()=>toast('Outlook\'ta açılıyor…')).catch(err=>toast(err.message));
     if(e.target.closest('[data-mapp]')) return api('/api/sysopen',{message_id:m.id});
     if(m.thread){ popClose(); return openThread(m.thread); }
     openMail(m, +r.dataset.mi); });

@@ -10,7 +10,8 @@ from .vault_win import Vault  # noqa: F401
 
 NAME = "linux"
 CAPS = {"apple_notes": False, "apple_mail": False, "apple_calendar": False, "iterm": False, "media": False,
-        "vault": _VAULT_OK, "terminal": True, "screen_share_detect": False, "ocr": False, "slack_notifications": False}
+        "vault": _VAULT_OK, "terminal": True, "screen_share_detect": False, "ocr": False, "slack_notifications": False,
+        "mail": False, "calendar": True, "music": False, "slack": False}
 
 DESKTOP_DIRS = [Path("/usr/share/applications"), Path("/usr/local/share/applications"),
                 Path.home() / ".local/share/applications", Path("/var/lib/flatpak/exports/share/applications")]

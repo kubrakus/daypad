@@ -94,5 +94,30 @@ check(H.secret_get("Daypad TEST", "acct") == '{"k":"değer \\"tırnak\\""}', "Ki
 H.secret_delete("Daypad TEST", "acct")
 check(not H.secret_exists("Daypad TEST", "acct"), "Kimlik Bilgisi Yoneticisi: sil")
 
+# Windows karsiliklari: Outlook / takvim aboneligi / Slack / muzik (CI makinesinde bu uygulamalar yok: hatasiz geri cekilmeli)
+import datetime as _dt  # noqa: E402
+
+import icscal as ICS  # noqa: E402
+import media as MED  # noqa: E402
+import slacknotif as SN  # noqa: E402
+import winmail as WM  # noqa: E402
+check(H.CAPS["calendar"] and H.CAPS["slack"], "takvim aboneligi ve Slack destekleniyor")
+check(H.CAPS["music"], "ortak medya kontrolleri (winrt) yuklu")
+check(isinstance(WM.available(), bool), f"Outlook kontrolu hatasiz (kurulu: {WM.available()})")
+m = api("/api/mail")
+check(m.get("state") in ("ok", "mail_setup"), f"/api/mail: {m.get('state')} {m.get('reason', '')}")
+check(isinstance(MED.now(), dict), f"muzik: su an calan sorgusu hatasiz ({MED.now().get('running')})")
+check(isinstance(SN.status(), dict), f"Slack bildirim veritabani kontrolu hatasiz ({SN.status().get('ok')})")
+now = _dt.datetime.now().astimezone()
+ics = ("BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:a\nSUMMARY:Toplanti\nDTSTART;TZID=Europe/Istanbul:" + (now + _dt.timedelta(days=1)).strftime("%Y%m%d")
+       + "T150000\nDURATION:PT1H\nEND:VEVENT\nEND:VCALENDAR")
+evs = ICS.events_from(ics, "", now, now + _dt.timedelta(days=3))
+check(len(evs) == 1 and evs[0]["start"].endswith("T12:00:00Z"), "takvim aboneligi: saat dilimi (tzdata) dogru")
+c = api("/api/calendar")
+check(c.get("setup") is True, "takvim: abonelik yokken kurulum istemi")
+ICS.add("https://example.com/test.ics")
+check([x["host"] for x in api("/api/calendar/ics")["items"]] == ["example.com"], "takvim adresi gizli saklandi, arayuze yalnizca alan adi gidiyor")
+ICS.remove(0)
+
 print(f"\n{len(FAILS)} hata" if FAILS else "\nTum testler gecti", flush=True)
 sys.exit(1 if FAILS else 0)

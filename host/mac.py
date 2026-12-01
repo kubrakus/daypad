@@ -8,7 +8,8 @@ from .vault_mac import Vault  # noqa: F401  (AES-256 sifreli disk imaji)
 
 NAME = "mac"
 CAPS = {"apple_notes": True, "apple_mail": True, "apple_calendar": True, "iterm": True, "media": True,
-        "vault": True, "terminal": True, "screen_share_detect": True, "ocr": True, "slack_notifications": True}
+        "vault": True, "terminal": True, "screen_share_detect": True, "ocr": True, "slack_notifications": True,
+        "mail": True, "calendar": True, "music": True, "slack": True}
 
 APP_DIRS = ("/Applications", "/Applications/Utilities", "/System/Applications", "/System/Applications/Utilities",
             str(Path.home() / "Applications"))

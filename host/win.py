@@ -15,9 +15,31 @@ from .term_win import spawn_terminal  # noqa: F401
 from .vault_win import AVAILABLE as _VAULT_OK
 from .vault_win import Vault  # noqa: F401  (Daypad'in kendi sifreli kasasi)
 
+def _outlook_ok():
+    """Klasik Outlook kurulu mu (COM sinifi kayitli + pywin32 var)? Outlook'u baslatmaz."""
+    try:
+        import importlib.util
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, r"Outlook.Application\CLSID"):
+            pass
+        return importlib.util.find_spec("win32com") is not None
+    except Exception:
+        return False
+
+
+def _smtc_ok():
+    try:
+        import importlib.util
+        return importlib.util.find_spec("winrt.windows.media.control") is not None
+    except Exception:
+        return False
+
+
 NAME = "win"
 CAPS = {"apple_notes": False, "apple_mail": False, "apple_calendar": False, "iterm": False, "media": False,
-        "vault": _VAULT_OK, "terminal": _TERM_OK, "screen_share_detect": False, "ocr": False, "slack_notifications": False}
+        "vault": _VAULT_OK, "terminal": _TERM_OK, "screen_share_detect": False, "ocr": False, "slack_notifications": False,
+        # Windows karsiliklari: Outlook (klasik), takvim aboneligi (.ics), Slack'in Windows bildirimleri, ortak medya kontrolleri
+        "mail": _outlook_ok(), "calendar": True, "music": _smtc_ok(), "slack": True}
 
 CREATE_NO_WINDOW = 0x08000000
 START_MENUS = [Path(os.environ.get("ProgramData", r"C:\ProgramData")) / r"Microsoft\Windows\Start Menu\Programs",
