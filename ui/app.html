@@ -92,6 +92,7 @@ main{flex:1;min-width:0;overflow:hidden;display:flex;flex-direction:column}
 .kwref div{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:default;user-select:text}
 .kwref kbd{font:600 11.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-width:28px;text-align:center;padding:1px 6px;border-radius:5px;background:var(--surface2);border:1px solid var(--line);border-bottom-width:2px;color:var(--ink)}
 .pbar{height:6px;border-radius:4px;background:var(--surface2);overflow:hidden;margin:6px 0 2px}.pbar i{display:block;height:100%;background:var(--acc);transition:width .4s}
+.gh-chip[hidden]{display:none!important}
 .gh-fly{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;filter:drop-shadow(0 10px 18px rgba(40,30,80,.28))}
 .gh-fly svg{width:100%;height:100%;overflow:visible}
 .gh-mist{position:fixed;inset:0;z-index:9998;pointer-events:none;background:linear-gradient(100deg,transparent 0%,rgba(236,240,255,.0) 20%,rgba(236,240,255,.55) 45%,rgba(255,255,255,.7) 55%,rgba(236,240,255,.35) 70%,transparent 90%);backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px);-webkit-mask-image:linear-gradient(100deg,transparent 5%,#000 35%,#000 65%,transparent 95%);mask-image:linear-gradient(100deg,transparent 5%,#000 35%,#000 65%,transparent 95%)}
@@ -1958,6 +1959,7 @@ $('#grip').onmousedown = e => { e.preventDefault(); const sy=e.clientY, sh=$('#d
 document.addEventListener('keydown', e=>{
   if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); gq.focus(); gq.select(); }
   else if(e.ctrlKey && e.shiftKey && e.code==='KeyH'){ e.preventDefault(); toggleShare(); }
+  else if(e.ctrlKey && e.shiftKey && e.code==='KeyB'){ e.preventDefault(); ghostBoo(); }
   else if(e.ctrlKey && (e.key==='`' || e.code==='Backquote')){ e.preventDefault(); dockOpen(!$('#dock').classList.contains('on')); }
   else if(e.key==='Escape'){ $('#modal').classList.remove('on'); if(document.activeElement?.closest?.('.xterm')) return; $('#pv').classList.remove('on'); }
   else if(e.key==='/' && !e.target.closest('input,textarea,.xterm')){ e.preventDefault(); gq.focus(); }
@@ -2230,7 +2232,7 @@ async function renderSettings(){
       ${toggle('sAChat','Konuşkan olsun','Ara sıra ipucu ve hatırlatma baloncukları',st.assistant.chatty)}
       ${st.profile.avatar==='ghost'?`${toggle('sGhFx','Hayalet bildirimi 👻','Önemli bir bildirimde hayalet ekranı süzülerek geçer (en fazla 2 dakikada bir)',st.assistant.ghost_fx!==false)}
       ${toggle('sGhSnd','Hayalet sesi','Hafif bir “uuuh” — ekran paylaşım modunda çalmaz',st.assistant.ghost_sound!==false)}
-      <button class="btn sm" id="sGhTry" style="margin-top:6px">👻 Dene</button>`:''}</section>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:6px"><button class="btn sm" id="sGhTry">👻 Dene</button><small class="hint">İstediğin an: asistana “buuu” yaz, ⌃⇧B’ye bas ya da hayalete çift tıkla</small></div>`:''}</section>
     <section class="scard"><h3>${ico('shield')} Gizlilik ve Kasa</h3>
       ${toggle('sShare','Ekran paylaşımı modu','Kısayol ⌃⇧H · kasayı kilitler, gizli içerikleri örter',P.share_mode)}
       ${toggle('sBlur','Paylaşımda not içeriklerini bulanıklaştır','',P.blur_notes)}
@@ -2277,7 +2279,7 @@ async function renderSettings(){
   $('#sAChat').onchange=e=>saveSettings({assistant:{chatty:e.target.checked}});
   $('#sGhFx')?.addEventListener('change',e=>saveSettings({assistant:{ghost_fx:e.target.checked}}));
   $('#sGhSnd')?.addEventListener('change',e=>saveSettings({assistant:{ghost_sound:e.target.checked}}));
-  $('#sGhTry')?.addEventListener('click',()=>ghostSwoop(()=>{ const b=$('#asstBubble'); b.textContent='Buuu… şaka şaka, sadece bildirim getirdim 👻'; b.classList.add('on'); clearTimeout(A.bt); A.bt=setTimeout(()=>b.classList.remove('on'),4000); },{force:true}));
+  $('#sGhTry')?.addEventListener('click',()=>ghostBoo());
   $('#sShare').onchange=()=>toggleShare();
   $('#sRecent').onchange=e=>saveSettings({privacy:{recent_files:e.target.checked}});
   if($('#sAutoShare')) $('#sAutoShare').onchange=e=>saveSettings({privacy:{auto_share:e.target.checked}});
@@ -2527,6 +2529,7 @@ const A = {open:false, msgs:[], bt:null};
 const COLORS = {yesil:'#7cb518',kurbaga:'#7cb518',mavi:'#3b6cf6',lacivert:'#1e3a8a',mor:'#7c4dff',lavanta:'#7c4dff',pembe:'#e0457b',gul:'#e0457b',turuncu:'#f08c00',kirmizi:'#e03131',turkuaz:'#0ca5a5',sari:'#e0b000',gri:'#475569',siyah:'#1f2937'};
 function renderAsstShell(){
   const st=S.settings; if(!st) return;
+  const gc=$('#asstChips .gh-chip'); if(gc) gc.hidden = st.profile?.avatar!=='ghost';
   $('#asst').hidden = !st.assistant.enabled;
   $('#asstBtn').innerHTML = avatarHTML(st.profile, 78, {anim:true});
   $('#asstHeadAv').innerHTML = avatarHTML(st.profile, 38);
@@ -2561,6 +2564,13 @@ function ghostSound(){
     o.start(t); lfo.start(t); ns.start(t); o.stop(t+1.7); lfo.stop(t+1.7); ns.stop(t+1.7);
   }catch(e){}
 }
+const BOO_LINES=['Buuuu! 👻','Buu… korktun mu? Ben biraz korktum 😅','Ehe, sadece uğradım 👻','Buuu! Su içme vakti 💧','👻 Görünmez mesai başladı','Buu! Dosyalarına göz kulak oluyorum 👀','Buuu… bir kahve molası? ☕','Boo! İngilizce de korkutabilirim 🇬🇧'];
+function ghostBoo(){
+  if(GH.busy) return;
+  const line=BOO_LINES[Math.floor(Math.random()*BOO_LINES.length)];
+  if(A.open) asstToggle(false);  // panel aciksa kapanir ki hayalet ekranda gorunsun
+  ghostSwoop(()=>{ const b=$('#asstBubble'); b.textContent=line; b.classList.add('on'); hop(); clearTimeout(A.bt); A.bt=setTimeout(()=>b.classList.remove('on'),4500); },{force:true});
+}
 function ghostSwoop(after, opts={}){
   const now=Date.now();
   if(GH.busy || (!opts.force && now-GH.last<120000) || matchMedia('(prefers-reduced-motion: reduce)').matches){ after&&after(); return; }
@@ -2579,6 +2589,7 @@ function ghostSwoop(after, opts={}){
 }
 $('#asstBubble').onclick=()=>asstToggle(true);
 $('#asstBtn').onclick=()=>asstToggle();
+$('#asstBtn').ondblclick=()=>{ if(S.settings?.profile?.avatar==='ghost'){ asstToggle(false); ghostBoo(); } };
 $('#asstX').onclick=()=>asstToggle(false);
 function asstToggle(on){ A.open = on ?? !A.open; $('#asstPanel').classList.toggle('on',A.open); $('#asstBubble').classList.remove('on');
   if(A.open){ if(!A.msgs.length) asstGreet(); setTimeout(()=>$('#asstIn').focus(),50); } }
@@ -2593,7 +2604,7 @@ function renderMsgs(){
   $$('#asstMsgs [data-mid]').forEach(b=>b.onclick=e=>{ e.preventDefault(); const i=+b.dataset.mid, m=P.mail?.messages?.[i]; if(m) m.thread?openThread(m.thread):openMail(m,i); });
 }
 const CHIPS=[['✅ Yapılacak','yapılacak: '],['📋 Listem','yapılacaklar'],['✨ Sor','? '],['🌐 Web','g '],['🔎 Ara','ara '],['📝 Not al','not al: '],['🧹 Düzenle','düzenle'],['🔒 Kasa','kasa'],['🙈 Paylaşım modu','paylaşım modu'],['💻 Terminal','terminal'],['🎨 Renk','renk '],['❓ Yardım','yardım']];
-$('#asstChips').innerHTML = CHIPS.map(([l,c])=>`<button data-c="${esc(c)}">${l}</button>`).join('');
+$('#asstChips').innerHTML = `<button data-c="buuu" class="gh-chip" hidden>👻 Buu</button>` + CHIPS.map(([l,c])=>`<button data-c="${esc(c)}">${l}</button>`).join('');
 const CHIPS_EN={'yapılacak: ':'todo: ','ara ':'search ','not al: ':'note: '};
 $$('#asstChips button').forEach(b=>b.onclick=()=>{ const c=(I18N.lang!=='tr' && CHIPS_EN[b.dataset.c]) || b.dataset.c; if(c.endsWith(' ')){ $('#asstIn').value=c; $('#asstIn').focus(); } else asstRun(c); });
 $('#asstForm').onsubmit=e=>{ e.preventDefault(); const v=$('#asstIn').value.trim(); if(!v) return; $('#asstIn').value=''; asstRun(v); };
@@ -2611,6 +2622,7 @@ function asstHelp(){ return `Şunları yapabilirim:<ul>
   <li><b>ara / bul</b> … — dosya, not, kasa</li><li><b>not al:</b> … — Notlar'a ekler</li><li><b>düzenle</b> — önizlemeyi açar</li>
   <li><b>kasa</b> / <b>kilitle</b></li><li><b>paylaşım modu</b> — ekranı korur (⌃⇧H)</li><li><b>terminal</b> — alttaki terminali açar</li>
   <li><b>renk mor</b>, <b>koyu tema</b>, <b>avatar</b> — kişiselleştir</li>
+  <li><b>buuu</b> 👻 — hayaleti çağır (⌃⇧B ya da hayalete çift tıkla)</li>
   ${'<li><b>gh repo</b>, <b>drive belge</b> — kısayollar (Bağlantılar\'da tanımladıkların)</li>'}<li><b>${S.has?.slack?'slack aç':'vs code aç'}</b>, <b>chrome</b> — uygulama/adres aç</li>
   <li><b>g …</b> web araması · <b>? …</b> ya da soru sor — yapay zekâ</li>
   ${''}
@@ -2624,6 +2636,7 @@ async function asstRun(text){
   const f = fold(text).trim(); let m;
   const say = h => { A.msgs.push({w:'a',html:h}); renderMsgs(); };
   if(/^(yardim|help|komut|ne yapabilirsin|neler yapabilirsin)/.test(f)) return say(asstHelp());
+  if(/^(bu{2,}h*|bo{2,}|hayalet|korkut|ghost|scare)[!.?\s👻]*$/u.test(f)){ say('👻'); setTimeout(ghostBoo,250); return; }
   if((m = text.match(/^\s*not\s*(al|ekle)?\s*[:\-]\s*([\s\S]+)/i)) || (m = text.match(/^\s*not (al|ekle)\s+([\s\S]+)/i))){
     try{ await api('/api/note',{text:m[2].trim()}); S.notes=[]; return say(`Notlarına ekledim ✓ <i>“${esc(m[2].trim().split('\n')[0].slice(0,60))}”</i>`); }catch(e){ return say('Ekleyemedim: '+esc(e.message)); } }
   if((m=text.match(/^\s*(?:ingilizce yaz|ingilizce olarak yaz|in english)\s*:?\s+([\s\S]+)/i))) return askAI(`Aşağıdaki Türkçe anlatıma göre İngilizce, doğal, kibar ve profesyonel kısa bir iş mesajı (Slack/e-posta) yaz. Teknik terimleri, komutları, isimleri olduğu gibi bırak. Sadece mesajın kendisini yaz, açıklama ekleme.\n\nAnlatım: ${m[1]}`);
