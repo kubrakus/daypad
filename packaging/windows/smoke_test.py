@@ -122,5 +122,35 @@ ICS.add("https://example.com/test.ics")
 check([x["host"] for x in api("/api/calendar/ics")["items"]] == ["example.com"], "takvim adresi gizli saklandi, arayuze yalnizca alan adi gidiyor")
 ICS.remove(0)
 
+# Masaustu/Indirilenler: Windows'un bildirdigi gercek yer (OneDrive'a yonlendirilmis olabilir)
+ud = H.user_dirs()
+check(all(k in ud for k in ("Desktop", "Downloads", "Documents")) and D.expand("~/Desktop") == ud["Desktop"],
+      f"kullanici klasorleri Windows'tan aliniyor ({ud['Desktop']})")
+check(D.tilde(str(ud["Desktop"]) + "\\x.txt") == "~/Desktop/x.txt", "gercek Masaustu yolu ~/Desktop olarak gosteriliyor")
+fake = __import__("pathlib").Path(TMP) / "OneDrive" / "Masaüstü"
+fake.mkdir(parents=True, exist_ok=True)
+(fake / "rapor.pdf").write_text("x")
+D._UDIRS = dict(ud, Desktop=fake)  # OneDrive'a yonlendirilmis Masaustu benzetimi
+try:
+    check(D.expand("~/Desktop/rapor.pdf") == fake / "rapor.pdf", "yonlendirilmis Masaustu: ~/Desktop dogru klasore gidiyor")
+    check(S.safe_path("~/Desktop/rapor.pdf").lower().endswith("rapor.pdf"), "yonlendirilmis Masaustu: dosya acma izni var")
+    _rules = D.load_rules
+    D.load_rules = lambda: dict(_rules(), sources=["~/Desktop", "~/YokBoyleBirKlasor"])
+    plan = D.build_plan()
+    D.load_rules = _rules
+    check(any(i["name"] == "rapor.pdf" and i["source"] == "Desktop" for i in plan["items"]),
+          "plan: yonlendirilmis Masaustu okunuyor, olmayan klasor atlaniyor")
+except Exception as e:
+    check(False, f"yonlendirilmis Masaustu: {type(e).__name__}: {e}")
+finally:
+    D._UDIRS = None
+try:
+    ov = api("/api/overview")
+    check(isinstance(ov, dict) and "error" not in ov, "ana sayfa (genel bakis) yukleniyor")
+except urllib.error.HTTPError as e:
+    check(False, f"ana sayfa yuklenemedi: {e.read()[:300]!r}")
+check(S._under("C:\\Users\\a\\Belge.txt", "c:\\users\\A") and not S._under("C:\\Users\\ab", "C:\\Users\\a"),
+      "yol kontrolu Windows ayiricisi ve buyuk/kucuk harfle dogru")
+
 print(f"\n{len(FAILS)} hata" if FAILS else "\nTum testler gecti", flush=True)
 sys.exit(1 if FAILS else 0)

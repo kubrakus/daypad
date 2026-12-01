@@ -129,6 +129,12 @@ def user_full_name():
         return ""
 
 
+def user_dirs():
+    """Masaustu / Indirilenler / Belgeler'in gercek yerleri."""
+    h = Path.home()
+    return {k: h / k for k in ("Desktop", "Downloads", "Documents")}
+
+
 def backup_exclude(path):
     try:
         if Path(path).exists() and "[Excluded]" not in subprocess.run(

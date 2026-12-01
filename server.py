@@ -82,16 +82,22 @@ def code_version():
 RUNNING_VERSION = code_version()
 
 
+def _under(rp, root):
+    """rp, root'un kendisi ya da altinda mi? (Windows: buyuk/kucuk harf ve \\ ayiricisi)"""
+    a, b = os.path.normcase(os.path.normpath(rp)), os.path.normcase(os.path.normpath(str(root)))
+    return a == b or a.startswith(b.rstrip("\\/") + os.sep)
+
+
 def in_vault(rp):
     m = VAULT["mount"]
-    return bool(m) and (rp == m or rp.startswith(m.rstrip("/") + "/"))
+    return bool(m) and _under(rp, m)
 
 
 def safe_path(p):
     """Sadece ev dizini altindaki yollar (+ acik kasa); Library ve gizli sistem klasorleri disarida."""
     if not p:
         raise PermissionError("yol yok")
-    rp = os.path.realpath(os.path.expanduser(p))
+    rp = os.path.realpath(str(D.expand(p)))
     if in_vault(rp):
         if D.load_settings()["privacy"]["share_mode"]:
             raise PermissionError("paylasim modunda kasa kapali")
@@ -99,9 +105,10 @@ def safe_path(p):
         return rp
     if rp.startswith("/Volumes/"):
         raise PermissionError("kasa kilitli")
-    if not (rp == HOME or rp.startswith(HOME + "/")):
+    # ev dizini + isletim sisteminin bildirdigi Masaustu/Indirilenler/Belgeler (baska diske tasinmis olabilir)
+    if not (_under(rp, HOME) or any(_under(rp, os.path.realpath(d)) for d in D.user_dirs().values())):
         raise PermissionError("ev dizini disi")
-    if rp.startswith(HOME + "/Library"):
+    if _under(rp, os.path.join(HOME, "Library")) or _under(rp, os.path.join(HOME, "AppData")):
         raise PermissionError("Library erisime kapali")
     return rp
 
@@ -1127,7 +1134,7 @@ class H(BaseHTTPRequestHandler):
                 return self._json(MC.upload(b.get("name", "ek"), b.get("data", "")))
             if p == "/api/mx/attachment":
                 name, data = X.attachment_file(b["msg"], b["att"])
-                dl = Path.home() / "Downloads"
+                dl = D.expand("~/Downloads")
                 base, ext = os.path.splitext(os.path.basename(b.get("name") or name))
                 dst, n = dl / f"{base}{ext}", 1
                 while dst.exists():  # asla ustune yazma
@@ -1156,7 +1163,7 @@ class H(BaseHTTPRequestHandler):
                 return self._json(MC.upload(b.get("name", "ek"), b.get("data", "")))
             if p == "/api/gmail/attachment":
                 data = G.attachment_bytes(b["msg"], b["att"])
-                dl = Path.home() / "Downloads"
+                dl = D.expand("~/Downloads")
                 base, ext = os.path.splitext(os.path.basename(b.get("name") or "ek"))
                 dst, n = dl / f"{base}{ext}", 1
                 while dst.exists():  # asla ustune yazma

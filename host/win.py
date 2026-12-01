@@ -200,5 +200,40 @@ def user_full_name():
     return os.environ.get("USERNAME", "")
 
 
+_KNOWN = {"Desktop": "{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}",
+          "Downloads": "{374DE290-123F-4565-9164-39C4925E467B}",
+          "Documents": "{FDD39AD0-238F-46AF-ADB4-6C85480369C7}"}
+_DIRS = None
+
+
+def _known_folder(guid):
+    """SHGetKnownFolderPath: OneDrive'a yonlendirilmis ya da baska diske tasinmis klasorlerin gercek yolu."""
+    class GUID(ctypes.Structure):
+        _fields_ = [("a", wintypes.DWORD), ("b", wintypes.WORD), ("c", wintypes.WORD), ("d", ctypes.c_ubyte * 8)]
+    g = GUID()
+    ctypes.windll.ole32.CLSIDFromString(ctypes.c_wchar_p(guid), ctypes.byref(g))
+    out = ctypes.c_wchar_p()
+    if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(g), 0, None, ctypes.byref(out)) != 0:
+        raise OSError("known folder")
+    try:
+        return Path(out.value)
+    finally:
+        ctypes.windll.ole32.CoTaskMemFree(out)
+
+
+def user_dirs():
+    """Masaustu / Indirilenler / Belgeler'in gercek yerleri (orn. C:\\Users\\x\\OneDrive\\Masaüstü)."""
+    global _DIRS
+    if _DIRS is None:
+        h, d = Path.home(), {}
+        for k, guid in _KNOWN.items():
+            try:
+                d[k] = _known_folder(guid)
+            except Exception:
+                d[k] = h / k
+        _DIRS = d
+    return dict(_DIRS)
+
+
 def backup_exclude(path):
     pass  # Windows Dosya Gecmisi icin kullaniciya ait bir haric tutma API'si yok

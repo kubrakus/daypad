@@ -71,8 +71,29 @@ def nfc(s):
     return unicodedata.normalize("NFC", s)
 
 
+_UDIRS = None
+
+
+def user_dirs():
+    """{"Desktop": Path, "Downloads": Path, "Documents": Path} — isletim sisteminin bildirdigi gercek yerler."""
+    global _UDIRS
+    if _UDIRS is None:
+        try:
+            import host
+            _UDIRS = host.user_dirs()
+        except Exception:
+            _UDIRS = {k: HOME / k for k in ("Desktop", "Downloads", "Documents")}
+    return _UDIRS
+
+
 def expand(p):
-    return Path(os.path.expanduser(p))
+    s = str(p)
+    for k, real in user_dirs().items():
+        for pre in ("~/" + k, "~\\" + k):
+            if s == pre or s.startswith(pre + "/") or s.startswith(pre + "\\"):
+                rest = s[len(pre) + 1:]
+                return real / rest if rest else real
+    return Path(os.path.expanduser(s))
 
 
 def human(n):
@@ -85,8 +106,15 @@ def human(n):
 
 def tilde(p):
     s = str(p)
+    # OneDrive'a yonlendirilmis Masaustu gibi klasorler yine ~/Desktop olarak gosterilir (expand geri cevirir)
+    for k, real in sorted(user_dirs().items(), key=lambda kv: -len(str(kv[1]))):
+        r = str(real)
+        if r != str(HOME / k) and (s == r or s.startswith(r + os.sep)):
+            return "~/" + k + s[len(r):].replace(os.sep, "/")
     h = str(HOME)
-    return "~" + s[len(h):] if s.startswith(h) else s
+    if s == h or s.startswith(h + os.sep):
+        return "~" + s[len(h):].replace(os.sep, "/")
+    return s
 
 
 def sha256(path, limit=None):
@@ -387,11 +415,15 @@ def build_plan():
     items = []  # her biri: dict(src, dst?, kind, category, note, size, is_dir)
     for src_s in cfg["sources"]:
         src_dir = expand(src_s)
-        label = src_dir.name
+        # etiket ayardaki addan (Desktop/Downloads): klasor OneDrive'da 'Masaüstü' olsa da kurallar ayni calisir
+        label = src_s.replace("\\", "/").rstrip("/").split("/")[-1] if src_s.startswith("~") else src_dir.name
         try:
             entries = sorted(os.listdir(src_dir), key=lambda s: fold(nfc(s)))
         except PermissionError:
             print(f"!! {src_dir} okunamadi (Tam Disk Erisimi gerekli olabilir)", file=sys.stderr)
+            continue
+        except OSError:  # klasor yok (orn. bu bilgisayarda Masaustu baska yerde): digerleriyle devam et
+            print(f"!! {src_dir} bulunamadi, atlandi", file=sys.stderr)
             continue
         names_here = {nfc(e) for e in entries}
         for e in entries:
@@ -1044,7 +1076,7 @@ def resolve_target(t):
         return res[k - 1]["path"]
     if t.startswith("notes:"):
         return t
-    p = Path(os.path.expanduser(t)).resolve()
+    p = expand(t).resolve()
     if not p.exists():
         sys.exit(f"Bulunamadi: {t}")
     return str(p)

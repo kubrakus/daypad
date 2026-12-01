@@ -290,7 +290,7 @@ def action(box, msg_id, act, name=None):
 
 
 def save_attachment(box, msg_id, name, open_after=False):
-    dl = Path.home() / "Downloads"
+    dl = D.expand("~/Downloads")
     base, ext = os.path.splitext(os.path.basename(name) or "ek")
     dst, n = dl / f"{base}{ext}", 1
     while dst.exists():  # asla ustune yazma

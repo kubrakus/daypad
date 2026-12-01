@@ -114,5 +114,23 @@ def user_full_name():
         return ""
 
 
+def user_dirs():
+    """XDG kullanici klasorleri (~/.config/user-dirs.dirs): dili Turkce olan masaustunde 'Masaüstü' vb. olabilir."""
+    h = Path.home()
+    out = {k: h / k for k in ("Desktop", "Downloads", "Documents")}
+    keys = {"XDG_DESKTOP_DIR": "Desktop", "XDG_DOWNLOAD_DIR": "Downloads", "XDG_DOCUMENTS_DIR": "Documents"}
+    try:
+        cfg = Path(os.environ.get("XDG_CONFIG_HOME") or h / ".config") / "user-dirs.dirs"
+        for line in cfg.read_text(encoding="utf-8").splitlines():
+            k, _, v = line.partition("=")
+            if k.strip() in keys:
+                v = v.strip().strip('"').replace("$HOME", str(h))
+                if v and Path(v) != h:
+                    out[keys[k.strip()]] = Path(v)
+    except Exception:
+        pass
+    return out
+
+
 def backup_exclude(path):
     pass
