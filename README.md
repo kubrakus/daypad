@@ -8,7 +8,7 @@
 - **Search** — file names, file contents (PDF, Office, text in images via OCR) and your notes. Installed apps are found too ("calc" → Calculator).
 - **Vault** — personal files live in an AES-256 encrypted space. **Share mode** (⌃⇧H) hides sensitive content during screen sharing; on macOS it turns on automatically when you start sharing.
 - **Notes** — Daypad notes, Apple Notes (macOS), any Markdown folder (Obsidian, Notepad++…), Notion or OneNote (Windows). Scratchpad (⌃N), AI clean-up and PDF export.
-- **Mail and Calendar** (macOS) — read, reply, answer meeting invitations and join meetings without leaving Daypad.
+- **Mail and Calendar** — on macOS: read, reply, answer meeting invitations and join meetings without leaving Daypad. On Windows: the classic Outlook inbox and calendar subscriptions (Google, Outlook, iCloud), read-only.
 - **Terminal** — built-in, with split panes (⌘D / ⌘⇧D) and snippets (⌃Space).
 - **Assistant** — to-dos, morning brief, weekly summary, Turkish ↔ English translation. Any action that changes something is shown first and runs only after you confirm.
 - **Add-ons** — Slack notifications and a music mini player (Spotify / Music), only if you turn them on.
@@ -18,7 +18,7 @@
 | Platform | Status |
 |---|---|
 | **macOS 12+** | Full feature set. `Daypad.dmg` is for Apple silicon; on Intel Macs install with Terminal |
-| **Windows 10 / 11** | Preview: organize, search, vault, notes, terminal (PowerShell), to-dos, assistant, AI. Mail, Calendar, Slack and music are not available yet |
+| **Windows 10 / 11** | Preview: organize, search, vault, notes, terminal (PowerShell), to-dos, assistant, AI. Mail (classic Outlook) and calendar subscriptions are read-only; Slack notifications and music controls are available as add-ons |
 | Linux | Experimental, run from source |
 
 ### Beta features
@@ -79,7 +79,7 @@ Daypad only reads what you allow. macOS and Windows ask for these permissions th
 | **Notes, Mail, Spotify / Music, iTerm** | The first time you use them, macOS asks *"Daypad wants to control …"* → **Allow**. If you clicked Don't Allow: System Settings › Privacy & Security › **Automation** › Daypad. |
 | **Calendar** | The first time, *"Daypad Takvim"* asks for calendar access → **Allow**. Later: Privacy & Security › **Calendars**. |
 | **Notifications** | Allow Daypad notifications when asked (System Settings › Notifications › Daypad). |
-| **AI (optional)** | Either install [Claude Code](https://docs.claude.com/claude-code) and sign in once with `claude`, or open **Connections › AI** in Daypad and add an API key (stored in the macOS Keychain) or a local model address. |
+| **AI (optional)** | Either install [Claude Code](https://code.claude.com/docs) and sign in once with `claude`, or open **Connections › AI** in Daypad and add an API key (stored in the macOS Keychain) or a local model address. |
 | **Add-ons** | Slack, Music, Mail and Calendar can be turned on or off in **Settings › Add-ons**. |
 
 ### Windows
@@ -93,15 +93,15 @@ Daypad only reads what you allow. macOS and Windows ask for these permissions th
 ---
 
 ## Where your data lives
-Nothing leaves your computer unless you use an online AI provider or Gmail.
+Nothing leaves your computer unless you turn on a feature that needs the internet: an online AI provider, Gmail, Notion, calendar subscriptions, or downloading a local AI model (Ollama, Hugging Face).
 
 | | macOS | Windows |
 |---|---|---|
 | Settings, search index | `~/Library/Application Support/Daypad` | `%APPDATA%\Daypad` |
 | Organized files | `~/Daypad` | `%USERPROFILE%\Daypad` |
-| Notes | Apple Notes | `%USERPROFILE%\Daypad\Notlar` (Markdown files) |
+| Notes | Apple Notes or `~/Daypad/Notlar` (Markdown files) | `%USERPROFILE%\Daypad\Notlar` (Markdown files) |
 | Vault | `~/Daypad/Kasa.sparsebundle` (encrypted disk image) | `%USERPROFILE%\Daypad\Kasa.dpvault` (each file encrypted separately) |
-| App | `~/.daypad`, `~/Applications/Daypad.app` | `%LOCALAPPDATA%\Programs\Daypad` |
+| App | `/Applications/Daypad.app` (DMG), or `~/.daypad` and `~/Applications/Daypad.app` (Terminal install) | `%LOCALAPPDATA%\Programs\Daypad` |
 
 ## Privacy
 - Daypad runs a small local server bound to `127.0.0.1`, protected by an access token. It is not reachable from other computers.
@@ -113,7 +113,7 @@ Nothing leaves your computer unless you use an online AI provider or Gmail.
 - **macOS (DMG):** drag Daypad from Applications to the Trash. Your settings stay in `~/Library/Application Support/Daypad`.
 - **macOS (Terminal install):** run `~/.daypad/uninstall.sh`. It moves the app, the login item and `~/.daypad` to the Trash, and asks whether to reset your settings.
 - **Windows:** Settings › Apps › Daypad › Uninstall. The uninstaller asks whether to reset your settings.
-- Resetting settings never deletes them: they are moved next to the original as `Daypad-yedek-<date>`, and the welcome wizard opens again on the next install. To start over without uninstalling: Settings › Daypad'i kaldır… › Reset settings.
+- Resetting settings never deletes them: they are moved next to the original under a `yedek` (backup) name with the date, and the welcome wizard opens again on the next start. To start over without uninstalling: Settings › Uninstall Daypad… › Reset settings.
 - Your files in the Daypad folder, your notes and your vault are **never removed**.
 
 ## Translating

@@ -8,7 +8,7 @@
 - **Ara:** Dosya adları, dosya içerikleri (PDF, Office, görsellerdeki yazı) ve notların. Kurulu uygulamalar da bulunur ("hesap" → Hesap Makinesi).
 - **Kasa:** Kişisel dosyaların AES-256 şifreli bir alanda durur. **Paylaşım modu** (⌃⇧H) ekran paylaşırken hassas içeriği örter; macOS'ta paylaşım başlayınca kendiliğinden açılır.
 - **Notlar:** Daypad notları, Apple Notlar (macOS), herhangi bir Markdown klasörü (Obsidian, Notepad++…), Notion ya da OneNote (Windows). Karalama defteri (⌃N), yapay zekâyla düzenleme ve PDF'e aktarma.
-- **Posta ve Takvim** (macOS): Daypad'den çıkmadan okursun, yanıtlarsın, toplantı davetlerine cevap verirsin, toplantılara katılırsın.
+- **Posta ve Takvim**: macOS'ta Daypad'den çıkmadan okursun, yanıtlarsın, toplantı davetlerine cevap verirsin, toplantılara katılırsın. Windows'ta klasik Outlook gelen kutusu ve takvim aboneliği (Google, Outlook, iCloud), salt okunur.
 - **Terminal:** Yerleşik; bölünebilir paneller (⌘D / ⌘⇧D) ve kod blokları (⌃Space).
 - **Asistan:** Yapılacaklar, sabah özeti, haftalık özet, Türkçe ↔ İngilizce çeviri. Bir şeyi değiştiren her eylem önce gösterilir ve ancak sen onaylarsan yapılır.
 - **Eklentiler:** Slack bildirimleri ve müzik çalar (Spotify / Müzik); yalnızca sen açarsan.
@@ -18,7 +18,7 @@
 | Platform | Durum |
 |---|---|
 | **macOS 12+** | Tüm özellikler. `Daypad.dmg` Apple çipli Mac için; Intel Mac'te Terminal ile kur |
-| **Windows 10 / 11** | Önizleme: düzenleme, arama, kasa, notlar, terminal (PowerShell), yapılacaklar, asistan, yapay zekâ. Posta, Takvim, Slack ve müzik henüz yok |
+| **Windows 10 / 11** | Önizleme: düzenleme, arama, kasa, notlar, terminal (PowerShell), yapılacaklar, asistan, yapay zekâ. Posta (klasik Outlook) ve takvim aboneliği salt okunur; Slack bildirimleri ve müzik kontrolleri eklenti olarak var |
 | Linux | Deneysel, kaynaktan çalıştırılır |
 
 ### Beta özellikler
@@ -79,7 +79,7 @@ Daypad yalnızca senin izin verdiğin şeyleri okur. macOS ve Windows bu izinler
 | **Notlar, Mail, Spotify / Müzik, iTerm** | İlk kullanımda macOS *"Daypad, … uygulamasını denetlemek istiyor"* diye sorar → **İzin Ver**. "İzin Verme" dediysen: Sistem Ayarları › Gizlilik ve Güvenlik › **Otomasyon** › Daypad. |
 | **Takvim** | İlk seferde *"Daypad Takvim"* takvim erişimi ister → **İzin Ver**. Sonradan: Gizlilik ve Güvenlik › **Takvimler**. |
 | **Bildirimler** | Sorulduğunda Daypad bildirimlerine izin ver (Sistem Ayarları › Bildirimler › Daypad). |
-| **Yapay zekâ (isteğe bağlı)** | Ya [Claude Code](https://docs.claude.com/claude-code)'u kurup bir kez `claude` ile giriş yap, ya da Daypad'de **Bağlantılar › Yapay zekâ**'dan bir API anahtarı (macOS Anahtar Zinciri'nde saklanır) ya da yerel model adresi ekle. |
+| **Yapay zekâ (isteğe bağlı)** | Ya [Claude Code](https://code.claude.com/docs)'u kurup bir kez `claude` ile giriş yap, ya da Daypad'de **Bağlantılar › Yapay zekâ**'dan bir API anahtarı (macOS Anahtar Zinciri'nde saklanır) ya da yerel model adresi ekle. |
 | **Eklentiler** | Slack, Müzik, Posta ve Takvim **Ayarlar › Eklentiler**'den açılıp kapatılır. |
 
 ### Windows
@@ -93,15 +93,15 @@ Daypad yalnızca senin izin verdiğin şeyleri okur. macOS ve Windows bu izinler
 ---
 
 ## Verilerin nerede
-Çevrim içi bir yapay zekâ sağlayıcısı ya da Gmail kullanmadıkça hiçbir şey bilgisayarından çıkmaz.
+İnternet gerektiren bir özelliği açmadıkça hiçbir şey bilgisayarından çıkmaz: çevrim içi bir yapay zekâ sağlayıcısı, Gmail, Notion, takvim aboneliği ya da yerel yapay zekâ modeli indirme (Ollama, Hugging Face).
 
 | | macOS | Windows |
 |---|---|---|
 | Ayarlar, arama indeksi | `~/Library/Application Support/Daypad` | `%APPDATA%\Daypad` |
 | Düzenlenen dosyalar | `~/Daypad` | `%USERPROFILE%\Daypad` |
-| Notlar | Apple Notlar | `%USERPROFILE%\Daypad\Notlar` (Markdown dosyaları) |
+| Notlar | Apple Notlar ya da `~/Daypad/Notlar` (Markdown dosyaları) | `%USERPROFILE%\Daypad\Notlar` (Markdown dosyaları) |
 | Kasa | `~/Daypad/Kasa.sparsebundle` (şifreli disk imajı) | `%USERPROFILE%\Daypad\Kasa.dpvault` (her dosya ayrı şifreli) |
-| Uygulama | `~/.daypad`, `~/Applications/Daypad.app` | `%LOCALAPPDATA%\Programs\Daypad` |
+| Uygulama | `/Applications/Daypad.app` (DMG) ya da `~/.daypad` ve `~/Applications/Daypad.app` (Terminal ile kurulum) | `%LOCALAPPDATA%\Programs\Daypad` |
 
 ## Gizlilik
 - Daypad, `127.0.0.1`'e bağlı ve bir erişim anahtarıyla korunan küçük bir yerel sunucu çalıştırır; başka bilgisayarlardan erişilemez.
@@ -113,7 +113,7 @@ Daypad yalnızca senin izin verdiğin şeyleri okur. macOS ve Windows bu izinler
 - **macOS (DMG):** Daypad'i Uygulamalar klasöründen Çöp Sepeti'ne sürükle. Ayarların `~/Library/Application Support/Daypad` içinde kalır.
 - **macOS (Terminal ile kurulum):** `~/.daypad/uninstall.sh` çalıştır. Uygulamayı, oturum açılışı kaydını ve `~/.daypad`'i Çöp Sepeti'ne taşır; ayarlarını sıfırlamak isteyip istemediğini sorar.
 - **Windows:** Ayarlar › Uygulamalar › Daypad › Kaldır. Kaldırıcı, ayarlarını sıfırlamak isteyip istemediğini sorar.
-- Ayarları sıfırlamak onları silmez: `Daypad-yedek-<tarih>` adıyla yanına taşınır ve bir sonraki kurulumda karşılama sihirbazı baştan açılır. Kaldırmadan baştan başlamak için: Ayarlar › Daypad'i kaldır… › Ayarları sıfırla.
+- Ayarları sıfırlamak onları silmez: tarihli bir `yedek` adıyla yanına taşınır ve bir sonraki açılışta karşılama sihirbazı baştan açılır. Kaldırmadan baştan başlamak için: Ayarlar › Daypad'i kaldır… › Ayarları sıfırla.
 - Daypad klasöründeki dosyaların, notların ve kasan **asla silinmez**.
 
 ## Çeviri
