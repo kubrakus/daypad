@@ -123,6 +123,9 @@ Arayüz Türkçe yazılmıştır. Diğer diller `ui/i18n/<dil>.json` dosyaların
 - **macOS:** `./install.sh` (ek paket gerekmez; sistemin Python'unu kullanır). `Daypad.dmg` derlemek için: `pip install -r packaging/macos/requirements.txt`, ardından `packaging/macos/build.sh`. Her gönderimde DMG GitHub Actions'ta derlenir ve test edilir (`.github/workflows/macos.yml`).
 - **Windows:** `pip install -r packaging/windows/requirements.txt`, ardından `python packaging/windows/desktop.py`. `main` dalına yapılan her gönderimde Windows kurulum dosyası GitHub Actions'ta derlenir ve test edilir (`.github/workflows/windows.yml`).
 
+## Katkı
+Çalıştırma, test ve değişiklik gönderme için [CONTRIBUTING.md](CONTRIBUTING.md)'ye bak.
+
 ## Geliştiren
 Daypad, [Kübra Kuş](https://github.com/kubrakus) tarafından geliştirildi.
 

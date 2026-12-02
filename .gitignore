@@ -8,3 +8,4 @@ build/
 node_modules/
 packaging/*/Output/
 packaging/macos/*.eski-*/
+CLAUDE.local.md

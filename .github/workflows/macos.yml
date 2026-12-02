@@ -2,7 +2,7 @@ name: macOS
 
 on:
   push:
-    branches: [main, mac-dmg]
+    branches: [main]
     tags: ["v*"]          # v0.1.0 gibi bir etiket atilinca Daypad.dmg Releases sayfasina konur
   workflow_dispatch:
 

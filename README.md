@@ -123,6 +123,9 @@ The interface is written in Turkish. Other languages live in `ui/i18n/<language>
 - **macOS:** `./install.sh` (no extra packages; uses the system Python). To build `Daypad.dmg`: `pip install -r packaging/macos/requirements.txt`, then `packaging/macos/build.sh`. Every push builds and tests the DMG in GitHub Actions (`.github/workflows/macos.yml`).
 - **Windows:** `pip install -r packaging/windows/requirements.txt`, then `python packaging/windows/desktop.py`. Every push to `main` builds and tests the Windows installer in GitHub Actions (`.github/workflows/windows.yml`).
 
+## Contributing
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to run, test and send changes.
+
 ## Author
 Daypad is developed by [Kübra Kuş](https://github.com/kubrakus).
 
