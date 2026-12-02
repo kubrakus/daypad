@@ -4,6 +4,8 @@
 
 🇹🇷 [Türkçe README](README.tr.md)
 
+![Daypad home screen](docs/screenshots/en/home.png)
+
 - **Organize** — tidies your Desktop and Downloads into folders by rules, plus your own rules ("files with *invoice* in the name → this folder"). Always shows a preview first, **never deletes anything**, and every move can be undone.
 - **Search** — file names, file contents (PDF, Office, text in images via OCR) and your notes. Installed apps are found too ("calc" → Calculator).
 - **Vault** — personal files live in an AES-256 encrypted space. **Share mode** (⌃⇧H) hides sensitive content during screen sharing; on macOS it turns on automatically when you start sharing.
@@ -14,6 +16,8 @@
 - **Add-ons** — Slack notifications and a music mini player (Spotify / Music), only if you turn them on.
 - **AI is optional** — Claude Code, an Anthropic / OpenAI / Gemini API key, or a model running on your own computer (Ollama, oMLX on Apple silicon, LM Studio). The setup wizard can install Ollama for you. Everything else works without AI.
 - **Languages** — Turkish and English.
+
+<table><tr><td width="33%"><img src="docs/screenshots/en/organize.png" alt="Organize: preview before anything moves"><br><sub>Organize: preview before anything moves</sub></td><td width="33%"><img src="docs/screenshots/en/assistant.png" alt="Assistant: asks before it acts"><br><sub>Assistant: asks before it acts</sub></td><td width="33%"><img src="docs/screenshots/en/vault.png" alt="Vault: AES-256 encrypted"><br><sub>Vault: AES-256 encrypted</sub></td></tr></table>
 
 | Platform | Status |
 |---|---|

@@ -818,7 +818,7 @@
 "bağlı değil": "not connected",
 "bildirim var": "notifications",
 "bir": "a",
-"bir alanda durur. Kilitliyken ne Finder'da ne aramada görünür.": "lives in a space. While locked, it doesn't show up in Finder or search.",
+"bir alanda durur. Kilitliyken ne Finder'da ne aramada görünür.": "in a separate space. While locked, it doesn't show up in Finder or search.",
 "boş": "empty",
 "boş disk": "free disk",
 "boş sayfa": "blank page",
@@ -1009,7 +1009,7 @@
 "Önizlemeyi aç": "Open Preview",
 "Önizlemeyi açtım": "Opened the Preview",
 "Örn: kubectl notumu bul · not al: yarın 10:00": "E.g.: find my kubectl note · take a note: tomorrow 10:00",
-"Özel dosyaların": "Your private files",
+"Özel dosyaların": "Your private files stay",
 "Özel dosyaların AES-256 şifreli alanda durur; içeriği hiçbir yerde gösterilmez.": "Your private files live in an AES-256 encrypted space; their contents are never shown anywhere.",
 "Üzerinde çalışıyor olabilirsin diye bekletiliyor. Kurallara göre gidecekleri yer": "Held back in case you're working on it. Where the rules would send them",
 "çevir …": "translate …",
@@ -1404,7 +1404,7 @@
 "👻 Buu": "👻 Boo",
 "— hayaleti çağır (⌃⇧B ya da hayalete çift tıkla)": "— summon the ghost (⌃⇧B or double-click the ghost)",
 "İstediğin an: asistana “buuu” yaz, ⌃⇧B’ye bas ya da hayalete çift tıkla": "Anytime: type “boo” to the assistant, press ⌃⇧B or double-click the ghost",
-"Apple çipine özel MLX motoru, bu Mac'te genelde daha hızlı": "MLX engine built for Apple chips, usually faster on this Mac",
+"Apple çipine özel MLX motoru, bu Mac'te genelde daha hızlı": "MLX engine built for Apple silicon, usually faster on this Mac",
 "Homebrew ile (resmi paket)": "via Homebrew (official package)",
 "MLX sunucusu (mlx_lm.server…) ya da LM Studio açıksa burada otomatik görünür; farklı bir adres için Bağlantılar › Yapay zekâ › OpenAI uyumlu servis.": "An MLX server (mlx_lm.server…) or LM Studio shows up here automatically when running; for another address use Connections › AI › OpenAI-compatible service.",
 "oMLX başlatılıyor…": "Starting oMLX…",
@@ -1472,7 +1472,21 @@
 "Kural eklendi": "Rule added",
 "ör. fatura": "e.g. invoice",
 "Beta: çalışıyor ama henüz az kullanıldı. Sorun görürsen GitHub'da bildir.": "Beta: works, but hasn't seen much use yet. If something looks wrong, report it on GitHub.",
-"beta": "beta"
+"beta": "beta",
+"! Ben": "! I'm",
+"Kasa henüz kurulmadı": "Vault not set up yet",
+"Vault henüz kurulmadı": "Vault not set up yet",
+"Claude Code: kurulu değil": "Claude Code: not installed",
+"Kasaya gidecek öğeler var — kasa henüz kurulmadı. Kurmazsan onlar yerinde kalır.": "There are items for the Vault — the Vault isn't set up yet. If you don't set it up, they stay where they are.",
+"İçeriği bilinen klasörlerine benzemiyor. Okuduğum yazı karar vermene yardım eder:": "Their content doesn't look like your known folders. The text I read can help you decide:",
+"Yerleşik terminal iTerm profilinin yazı tipini ve renklerini kullanır. iTerm modunda Daypad iTerm'i yönetir: yeni sekme açar, klasöre gider, komutu yapıştırır — ilk seferde macOS “iTerm'i kontrol etme” izni sorar.": "The built-in terminal uses your iTerm profile's font and colors. In iTerm mode Daypad drives iTerm: opens a new tab, goes to the folder, pastes the command — the first time macOS asks for permission to control iTerm.",
+"🔒 Model bu bilgisayarda çalışır; yazdıkların (e-posta özetleri dahil) hiçbir hesaba gönderilmez. Bellek:": "🔒 The model runs on this computer; nothing you write (including email summaries) is sent to any account. Memory:",
+"Geliştiren:": "Developer:",
+"🔔 Test bildirimi gönder": "🔔 Send a test notification",
+"✨ Sor": "✨ Ask",
+"📋 Listem": "📋 My list",
+"(genel)": "(general)",
+"(senin)": "(yours)"
 },
 "patterns": [
 [
@@ -2266,6 +2280,38 @@
 [
 "{0} — bitince haber vereceğim",
 "{0} — I'll let you know when it's done"
+],
+[
+"İyi geceler, {0}",
+"Good night, {0}"
+],
+[
+"Günaydın, {0}",
+"Good morning, {0}"
+],
+[
+"İyi günler, {0}",
+"Good afternoon, {0}"
+],
+[
+"İyi akşamlar, {0}",
+"Good evening, {0}"
+],
+[
+"{0} açık",
+"{0} open"
+],
+[
+"{0} öğe",
+"{0} items"
+],
+[
+"{0} dk önce",
+"{0} min ago"
+],
+[
+"{0} dk",
+"{0} min"
 ]
 ]
 }

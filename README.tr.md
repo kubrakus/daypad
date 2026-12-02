@@ -4,6 +4,8 @@
 
 🇬🇧 [English README](README.md)
 
+![Daypad ana sayfa](docs/screenshots/tr/home.png)
+
 - **Düzenle:** Masaüstü ve İndirilenler'i kurallarla klasörlere ayırır; kendi kurallarını da ekleyebilirsin ("adında *fatura* geçenler → şu klasör"). Önce her zaman önizleme gösterir, **hiçbir şeyi silmez** ve her taşıma geri alınabilir.
 - **Ara:** Dosya adları, dosya içerikleri (PDF, Office, görsellerdeki yazı) ve notların. Kurulu uygulamalar da bulunur ("hesap" → Hesap Makinesi).
 - **Kasa:** Kişisel dosyaların AES-256 şifreli bir alanda durur. **Paylaşım modu** (⌃⇧H) ekran paylaşırken hassas içeriği örter; macOS'ta paylaşım başlayınca kendiliğinden açılır.
@@ -14,6 +16,8 @@
 - **Eklentiler:** Slack bildirimleri ve müzik çalar (Spotify / Müzik); yalnızca sen açarsan.
 - **Yapay zekâ isteğe bağlı:** Claude Code, Anthropic / OpenAI / Gemini API anahtarı ya da kendi bilgisayarında çalışan bir model (Ollama, Apple çipli Mac'te oMLX, LM Studio). Kurulum sihirbazı Ollama'yı senin için kurabilir. Geri kalan her şey yapay zekâ olmadan çalışır.
 - **Diller:** Türkçe ve İngilizce.
+
+<table><tr><td width="33%"><img src="docs/screenshots/tr/organize.png" alt="Düzenle: hiçbir şey taşınmadan önce önizleme"><br><sub>Düzenle: hiçbir şey taşınmadan önce önizleme</sub></td><td width="33%"><img src="docs/screenshots/tr/assistant.png" alt="Asistan: bir şey yapmadan önce sorar"><br><sub>Asistan: bir şey yapmadan önce sorar</sub></td><td width="33%"><img src="docs/screenshots/tr/vault.png" alt="Kasa: AES-256 şifreli"><br><sub>Kasa: AES-256 şifreli</sub></td></tr></table>
 
 | Platform | Durum |
 |---|---|

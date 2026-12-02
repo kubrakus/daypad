@@ -1237,7 +1237,8 @@ function thumbBox(it, big){
 function reloadPage(){ location.replace(location.pathname+'?token='+encodeURIComponent(TOKEN)+location.hash); }
 const LANGS = [['tr','Türkçe'],['en','English']];
 const I18N = { lang:'tr', exact:null, pats:[], cache:new Map(), obs:null };
-const I18N_SKIP = 'script,style,code,pre,textarea,input,select,iframe,.xterm,#dock,[contenteditable],[data-noi18n],#pvT,.mv-body,#mvH';
+const I18N_SKIP = 'script,style,code,pre,textarea,input,select,iframe,.xterm,[contenteditable],[data-noi18n],#pvT,.mv-body,#mvH';
+const I18N_ATTR_SKIP = '.xterm,[data-noi18n],#pvT,.mv-body,#mvH';  // girdi kutularinin ipucu (placeholder) ve basligi da cevrilir
 const LOC = () => I18N.lang==='tr' ? 'tr-TR' : 'en-US';
 function i18nLang(st){ st=st||S.settings||{}; if(st.lang) return st.lang;
   // eski kurulumlar Turkce kalir; yeni kurulumda sistem dili onerilir (sihirbaz ilk adimda sorar)
@@ -1253,13 +1254,14 @@ function i18nText(n){
   const t=n.nodeValue; if(!t || !/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(t)) return;
   const p=n.parentElement; if(!p || p.closest(I18N_SKIP)) return;
   const k=t.trim().replace(/\s+/g,' '); let v=i18nT(k);
-  if(v==null){ const k2=k.replace(/^[\s·—\-|:]+|[\s·—\-|:]+$/g,''); if(k2 && k2!==k){ const v2=i18nT(k2); if(v2!=null) v=k.replace(k2,v2); } }
+  if(v==null){ const k2=k.replace(/^[\s·—\-|:,]+|[\s·—\-|:,]+$/g,''); if(k2 && k2!==k){ const v2=i18nT(k2); if(v2!=null) v=k.replace(k2,v2); } }
+  if(v==null){ const m=k.match(/^(.*?\S)(\s*·\s*\d+)$/); if(m){ const v2=i18nT(m[1]); if(v2!=null) v=v2+m[2]; } }  // "Tümü · 15" gibi sayacli etiketler
   if(v!=null && v!==k){ const lead=t.match(/^\s*/)[0], tail=t.match(/\s*$/)[0]; n.nodeValue = lead+v+tail; } }
-function i18nAttrs(el){ for(const a of ['title','placeholder','aria-label']){ const v=el.getAttribute?.(a); if(v && !el.closest(I18N_SKIP)){ const t=i18nT(v.trim()); if(t!=null && t!==v) el.setAttribute(a,t); } } }
+function i18nAttrs(el){ for(const a of ['title','placeholder','aria-label']){ const v=el.getAttribute?.(a); if(v && !el.closest(I18N_ATTR_SKIP)){ const t=i18nT(v.trim()); if(t!=null && t!==v) el.setAttribute(a,t); } } }
 function i18nWalk(root){
   if(I18N.lang==='tr' || !I18N.exact || !root) return;
   if(root.nodeType===3) return i18nText(root);
-  if(root.nodeType!==1) return; if(root.closest?.(I18N_SKIP)) return;
+  if(root.nodeType!==1) return; if(root.closest?.(I18N_SKIP)){ i18nAttrs(root); return; }
   i18nAttrs(root); root.querySelectorAll?.('[title],[placeholder],[aria-label]').forEach(i18nAttrs);
   const w=document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while((n=w.nextNode())) i18nText(n); }
 async function i18nInit(lang){
