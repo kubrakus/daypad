@@ -229,8 +229,8 @@ check(c2.execute("SELECT count(*) FROM files").fetchone() is not None, "indeks y
 c1.rollback()
 
 # Kendi kuralin: "fatura" gecen dosyalar secilen klasore (D: gibi baska bir yer)
-kdest = __import__("pathlib").Path(TMP) / "Faturalarim"
-kdest.mkdir(exist_ok=True)
+kdest = __import__("pathlib").Path.home() / "Documents" / ("daypad-test-faturalar-" + os.path.basename(TMP))  # TMP AppData altinda: sistem klasoru sayilir
+kdest.mkdir(parents=True, exist_ok=True)
 fr = api("/api/folders", {"custom_rules": [{"kw": "Fatura", "dest": str(kdest).replace("\\", "/")}]})
 check(len(fr.get("custom_rules") or []) == 1 and fr.get("win") is True, "kendi kurali kaydedildi")
 cm = D.custom_match(D.custom_rules(), "2026 FATURA Şubat.pdf")
