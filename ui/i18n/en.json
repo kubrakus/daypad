@@ -1467,7 +1467,9 @@
 "Klasör seç ve ekle…": "Choose folder and add…",
 "Düzenle önce senin kurallarına bakar. Büyük/küçük harf ve Türkçe karakter fark etmez. Taşımadan önce her zaman önizleme gösterilir; hiçbir şey silinmez.": "Tidy checks your rules first. Case and Turkish letters don't matter. A preview is always shown before moving; nothing is deleted.",
 "Kural eklendi": "Rule added",
-"ör. fatura": "e.g. invoice"
+"ör. fatura": "e.g. invoice",
+"Beta: çalışıyor ama henüz az kullanıldı. Sorun görürsen GitHub'da bildir.": "Beta: works, but hasn't seen much use yet. If something looks wrong, report it on GitHub.",
+"beta": "beta"
 },
 "patterns": [
 [

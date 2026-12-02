@@ -4,15 +4,15 @@
 
 🇹🇷 [Türkçe README](README.tr.md)
 
-- **Organize** — tidies your Desktop and Downloads into folders by rules. Always shows a preview first, **never deletes anything**, and every move can be undone.
+- **Organize** — tidies your Desktop and Downloads into folders by rules, plus your own rules ("files with *invoice* in the name → this folder"). Always shows a preview first, **never deletes anything**, and every move can be undone.
 - **Search** — file names, file contents (PDF, Office, text in images via OCR) and your notes. Installed apps are found too ("calc" → Calculator).
 - **Vault** — personal files live in an AES-256 encrypted space. **Share mode** (⌃⇧H) hides sensitive content during screen sharing; on macOS it turns on automatically when you start sharing.
-- **Notes** — Apple Notes on macOS, plain Markdown files on Windows. Scratchpad (⌃N) and AI clean-up.
-- **Mail and Calendar** (macOS) — read, reply and join meetings without leaving Daypad.
+- **Notes** — Daypad notes, Apple Notes (macOS), any Markdown folder (Obsidian, Notepad++…), Notion or OneNote (Windows). Scratchpad (⌃N), AI clean-up and PDF export.
+- **Mail and Calendar** (macOS) — read, reply, answer meeting invitations and join meetings without leaving Daypad.
 - **Terminal** — built-in, with split panes (⌘D / ⌘⇧D) and snippets (⌃Space).
 - **Assistant** — to-dos, morning brief, weekly summary, Turkish ↔ English translation. Any action that changes something is shown first and runs only after you confirm.
 - **Add-ons** — Slack notifications and a music mini player (Spotify / Music), only if you turn them on.
-- **AI is optional** — Claude Code, an Anthropic / OpenAI / Gemini API key, or a model running on your own computer (Ollama, LM Studio). Everything else works without AI.
+- **AI is optional** — Claude Code, an Anthropic / OpenAI / Gemini API key, or a model running on your own computer (Ollama, oMLX on Apple silicon, LM Studio). The setup wizard can install Ollama for you. Everything else works without AI.
 - **Languages** — Turkish and English.
 
 | Platform | Status |
@@ -20,6 +20,16 @@
 | **macOS 12+** | Full feature set |
 | **Windows 10 / 11** | Preview: organize, search, vault, notes, terminal (PowerShell), to-dos, assistant, AI. Mail, Calendar, Slack and music are not available yet |
 | Linux | Experimental, run from source |
+
+### Beta features
+These work and are tested automatically, but haven't seen much real-world use yet. They carry a **beta** tag in the app. If something looks wrong, please [open an issue](https://github.com/kubrakus/daypad/issues).
+
+| Feature | Note |
+|---|---|
+| Notion notes | Needs your own Notion integration token |
+| OneNote notes (Windows) | OneNote desktop app (Microsoft 365 / 2016); the Store version isn't supported |
+| oMLX local model (macOS, Apple silicon) | Installed through its developer's Homebrew tap; macOS 15+ |
+| Answering meeting invitations (macOS Mail) | The reply is sent as a standard calendar reply by email; Google Calendar, Outlook and Apple Calendar should record it |
 
 ---
 

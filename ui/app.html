@@ -265,6 +265,7 @@ select.sel{border:1px solid var(--line);background:var(--surface);border-radius:
 .rn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .from{color:var(--ink3);font-size:12px}
 .sz{color:var(--ink3);font-size:12px;width:70px;text-align:right;font-variant-numeric:tabular-nums}
+.beta{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);background:var(--warn-soft);border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:1px;cursor:help}
 .tag{font-size:11px;border-radius:6px;padding:1px 7px;white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis}
 .tag.dup{background:var(--acc-soft);color:var(--acc)}
 .tag.warn{background:var(--warn-soft);color:var(--warn)}
@@ -2376,12 +2377,13 @@ const NOTE_PROV = {
   notion:{n:'Notion', d:'Notion sayfaların aranır, okunur; yeni notlar seçtiğin sayfanın altına eklenir.'},
   onenote:{n:'OneNote', d:'Bilgisayardaki OneNote masaüstü uygulaması (Microsoft 365 / 2016). Mağaza sürümü desteklenmez.'},
 };
+const BETA = `<span class="beta" title="Beta: çalışıyor ama henüz az kullanıldı. Sorun görürsen GitHub'da bildir.">beta</span>`;
 function noteEditLabel(){ const k=S.ncfg?.provider||(cap('apple_notes')?'apple':'daypad'); return {apple:'Notlar\'da düzenle', notion:'Notion\'da aç', onenote:'OneNote\'ta aç', folder:'Düzenleyicide aç', daypad:'Düzenleyicide aç'}[k]; }
 function noteTrashHint(){ const k=S.ncfg?.provider||(cap('apple_notes')?'apple':'daypad'); return {apple:'Son Silinenler\'e taşı (30 gün geri alınabilir)', notion:'Notion çöp kutusuna taşı (geri alınabilir)', onenote:'OneNote geri dönüşüm kutusuna taşı (60 gün)', folder:'Klasördeki .trash\'e taşı (geri alınabilir)', daypad:'Çöpe taşı (geri alınabilir)'}[k]; }
 async function loadNcfg(){ try{ S.ncfg=await api('/api/notes/config'); }catch(e){} return S.ncfg; }
 function notesCfgHTML(C, pre){
   const ks=['daypad'].concat(C.apple?['apple']:[]).concat(['folder','notion']).concat(C.win?['onenote']:[]);
-  const card=k=>`<label class="hv" style="align-items:flex-start"><input type="radio" name="${pre}P" value="${k}" ${C.provider===k?'checked':''}><div style="flex:1;min-width:0"><b>${NOTE_PROV[k].n}</b><br><small>${NOTE_PROV[k].d}</small>
+  const card=k=>`<label class="hv" style="align-items:flex-start"><input type="radio" name="${pre}P" value="${k}" ${C.provider===k?'checked':''}><div style="flex:1;min-width:0"><b>${NOTE_PROV[k].n}</b>${k==='notion'||k==='onenote'?BETA:''}<br><small>${NOTE_PROV[k].d}</small>
     ${C.provider===k||C.sel===k?notesProvExtra(C,k,pre):''}</div></label>`;
   return ks.map(card).join('');
 }
@@ -2434,7 +2436,7 @@ function localAiHTML(L, pre){
   const O=L.omlx||{};
   if(O.supported){
     const om=L.running.find(r=>r.name==='oMLX');
-    h+=`<div class="fld" style="margin-top:10px"><span>oMLX <small class="hint">· Apple çipine özel MLX motoru, bu Mac'te genelde daha hızlı</small></span>`;
+    h+=`<div class="fld" style="margin-top:10px"><span>oMLX${BETA} <small class="hint">· Apple çipine özel MLX motoru, bu Mac'te genelde daha hızlı</small></span>`;
     if(!om && !O.installed) h+=`<div style="margin:6px 0"><button class="btn sm" id="${pre}OInst">oMLX'i kur</button> <small class="hint">${O.can_install?'Homebrew ile (resmi paket)':'resmi indirme sayfası açılır'}</small></div>`;
     else if(!om) h+=`<div style="margin:6px 0"><button class="btn sm pri" id="${pre}OStart">oMLX'i başlat</button></div>`;
     if(om||O.installed){
@@ -3384,7 +3386,7 @@ function invPast(v){ const e=v.end||v.start; if(!e) return false; const s=e.iso|
 function inviteHTML(v){
   const cur=Object.keys(RSVP).find(k=>RSVP[k][1]===v.partstat);
   const end=v.end?.iso&&v.start?.iso&&v.end.iso.slice(0,10)===v.start.iso.slice(0,10)?' – '+new Date(v.end.iso).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'}):'';
-  return `<span class="ic">📅</span><div class="w"><div class="t">${esc(v.summary||'Toplantı daveti')}</div>
+  return `<span class="ic">📅</span><div class="w"><div class="t">${esc(v.summary||'Toplantı daveti')}${BETA}</div>
     <div class="d">${esc(invWhen(v.start)+end)}${v.location?' · '+esc(v.location):''}</div>
     <div class="d">Düzenleyen: ${esc(v.organizer_name||v.organizer)}${v.count>1?` · ${v.count} katılımcı`:''}${v.recurring?' · tekrarlayan (yanıt tüm seriye gider)':''}</div>
     ${invPast(v)?`<div class="a"><span class="st">Bu etkinlik geçti${cur?' · yanıtın: '+RSVP[cur][2]:''}</span></div>`

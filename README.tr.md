@@ -4,15 +4,15 @@
 
 🇬🇧 [English README](README.md)
 
-- **Düzenle:** Masaüstü ve İndirilenler'i kurallarla klasörlere ayırır. Önce her zaman önizleme gösterir, **hiçbir şeyi silmez** ve her taşıma geri alınabilir.
+- **Düzenle:** Masaüstü ve İndirilenler'i kurallarla klasörlere ayırır; kendi kurallarını da ekleyebilirsin ("adında *fatura* geçenler → şu klasör"). Önce her zaman önizleme gösterir, **hiçbir şeyi silmez** ve her taşıma geri alınabilir.
 - **Ara:** Dosya adları, dosya içerikleri (PDF, Office, görsellerdeki yazı) ve notların. Kurulu uygulamalar da bulunur ("hesap" → Hesap Makinesi).
 - **Kasa:** Kişisel dosyaların AES-256 şifreli bir alanda durur. **Paylaşım modu** (⌃⇧H) ekran paylaşırken hassas içeriği örter; macOS'ta paylaşım başlayınca kendiliğinden açılır.
-- **Notlar:** macOS'ta Apple Notlar, Windows'ta düz Markdown dosyaları. Karalama defteri (⌃N) ve yapay zekâyla düzenleme.
-- **Posta ve Takvim** (macOS): Daypad'den çıkmadan okursun, yanıtlarsın, toplantılara katılırsın.
+- **Notlar:** Daypad notları, Apple Notlar (macOS), herhangi bir Markdown klasörü (Obsidian, Notepad++…), Notion ya da OneNote (Windows). Karalama defteri (⌃N), yapay zekâyla düzenleme ve PDF'e aktarma.
+- **Posta ve Takvim** (macOS): Daypad'den çıkmadan okursun, yanıtlarsın, toplantı davetlerine cevap verirsin, toplantılara katılırsın.
 - **Terminal:** Yerleşik; bölünebilir paneller (⌘D / ⌘⇧D) ve kod blokları (⌃Space).
 - **Asistan:** Yapılacaklar, sabah özeti, haftalık özet, Türkçe ↔ İngilizce çeviri. Bir şeyi değiştiren her eylem önce gösterilir ve ancak sen onaylarsan yapılır.
 - **Eklentiler:** Slack bildirimleri ve müzik çalar (Spotify / Müzik); yalnızca sen açarsan.
-- **Yapay zekâ isteğe bağlı:** Claude Code, Anthropic / OpenAI / Gemini API anahtarı ya da kendi bilgisayarında çalışan bir model (Ollama, LM Studio). Geri kalan her şey yapay zekâ olmadan çalışır.
+- **Yapay zekâ isteğe bağlı:** Claude Code, Anthropic / OpenAI / Gemini API anahtarı ya da kendi bilgisayarında çalışan bir model (Ollama, Apple çipli Mac'te oMLX, LM Studio). Kurulum sihirbazı Ollama'yı senin için kurabilir. Geri kalan her şey yapay zekâ olmadan çalışır.
 - **Diller:** Türkçe ve İngilizce.
 
 | Platform | Durum |
@@ -20,6 +20,16 @@
 | **macOS 12+** | Tüm özellikler |
 | **Windows 10 / 11** | Önizleme: düzenleme, arama, kasa, notlar, terminal (PowerShell), yapılacaklar, asistan, yapay zekâ. Posta, Takvim, Slack ve müzik henüz yok |
 | Linux | Deneysel, kaynaktan çalıştırılır |
+
+### Beta özellikler
+Bunlar çalışıyor ve otomatik testlerden geçiyor, ama henüz gerçek kullanımda az denendi. Uygulamada yanlarında **beta** etiketi var. Bir sorun görürsen [GitHub'da bildir](https://github.com/kubrakus/daypad/issues).
+
+| Özellik | Not |
+|---|---|
+| Notion notları | Kendi Notion entegrasyon anahtarın gerekir |
+| OneNote notları (Windows) | OneNote masaüstü uygulaması (Microsoft 365 / 2016); Mağaza sürümü desteklenmez |
+| oMLX yerel model (macOS, Apple çip) | Geliştiricisinin Homebrew deposundan kurulur; macOS 15 ve sonrası |
+| Toplantı davetine yanıt (macOS Posta) | Yanıt, standart takvim yanıtı olarak e-postayla gider; Google Takvim, Outlook ve Apple Takvim'in işlemesi beklenir |
 
 ---
 
