@@ -119,8 +119,18 @@ def shortcut_dirs():
     return [d for d in dirs if d and os.path.isdir(d)]
 
 
+def _norm(p):
+    # realpath: kisa (8.3, ör. RUNNER~1) ve uzun yol bicimleri ayni sonuca iner
+    return os.path.normcase(os.path.realpath(os.path.abspath(p)))
+
+
 def _same(a, b):
-    return bool(a) and bool(b) and os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+    return bool(a) and bool(b) and _norm(a) == _norm(b)
+
+
+def _icon_is(location, icon):
+    path, _, idx = (location or "").rpartition(",")
+    return bool(path) and idx.strip() == "0" and _same(path, icon)
 
 
 def update_shortcuts(exe, icon, dirs=None):
@@ -135,7 +145,7 @@ def update_shortcuts(exe, icon, dirs=None):
                     continue
                 try:
                     sc = shell.CreateShortcut(os.path.join(dp, fn))
-                    if _same(sc.TargetPath, exe) and sc.IconLocation != f"{icon},0":
+                    if _same(sc.TargetPath, exe) and not _icon_is(sc.IconLocation, icon):
                         sc.IconLocation = f"{icon},0"
                         sc.Save()
                         n += 1

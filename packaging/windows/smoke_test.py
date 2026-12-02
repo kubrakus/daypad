@@ -269,8 +269,9 @@ sh = win32com.client.Dispatch("WScript.Shell")
 for name, target in (("Daypad.lnk", fake_exe), ("Baska.lnk", sys.executable)):
     sc = sh.CreateShortcut(os.path.join(lnk_dir, name)); sc.TargetPath = target; sc.Save()
 n = WI.update_shortcuts(fake_exe, ico_path, dirs=[lnk_dir])
-check(n == 1 and sh.CreateShortcut(os.path.join(lnk_dir, "Daypad.lnk")).IconLocation.lower() == f"{ico_path},0".lower(), "Daypad kisayolunun ikonu degisti")
-check(ico_path.lower() not in sh.CreateShortcut(os.path.join(lnk_dir, "Baska.lnk")).IconLocation.lower(), "baska uygulamanin kisayoluna dokunulmadi")
+loc = sh.CreateShortcut(os.path.join(lnk_dir, "Daypad.lnk")).IconLocation
+check(n == 1 and WI._icon_is(loc, ico_path), f"Daypad kisayolunun ikonu degisti ({n} kisayol, ikon: {loc})")
+check(not WI._icon_is(sh.CreateShortcut(os.path.join(lnk_dir, "Baska.lnk")).IconLocation, ico_path), "baska uygulamanin kisayoluna dokunulmadi")
 check(WI.update_shortcuts(fake_exe, ico_path, dirs=[lnk_dir]) == 0, "ayni ikon tekrar yazilmiyor")
 
 print(f"\n{len(FAILS)} hata" if FAILS else "\nTum testler gecti", flush=True)

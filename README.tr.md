@@ -17,7 +17,7 @@
 
 | Platform | Durum |
 |---|---|
-| **macOS 12+** | Tüm özellikler |
+| **macOS 12+** | Tüm özellikler. `Daypad.dmg` Apple çipli Mac için; Intel Mac'te Terminal ile kur |
 | **Windows 10 / 11** | Önizleme: düzenleme, arama, kasa, notlar, terminal (PowerShell), yapılacaklar, asistan, yapay zekâ. Posta, Takvim, Slack ve müzik henüz yok |
 | Linux | Deneysel, kaynaktan çalıştırılır |
 

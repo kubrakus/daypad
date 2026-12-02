@@ -17,7 +17,7 @@
 
 | Platform | Status |
 |---|---|
-| **macOS 12+** | Full feature set |
+| **macOS 12+** | Full feature set. `Daypad.dmg` is for Apple silicon; on Intel Macs install with Terminal |
 | **Windows 10 / 11** | Preview: organize, search, vault, notes, terminal (PowerShell), to-dos, assistant, AI. Mail, Calendar, Slack and music are not available yet |
 | Linux | Experimental, run from source |
 
