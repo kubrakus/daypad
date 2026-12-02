@@ -6,3 +6,5 @@ dist/
 build/
 *.spec.bak
 node_modules/
+packaging/*/Output/
+packaging/macos/*.eski-*/

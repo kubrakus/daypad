@@ -1,0 +1,64 @@
+name: macOS
+
+on:
+  push:
+    branches: [main, mac-dmg]
+    tags: ["v*"]          # v0.1.0 gibi bir etiket atilinca Daypad.dmg Releases sayfasina konur
+  workflow_dispatch:
+
+permissions:
+  contents: write         # yalnizca etiketli surumde Release'e dosya eklemek icin kullanilir
+
+jobs:
+  build:
+    runs-on: macos-latest   # Apple cipli (arm64)
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Bağımlılıklar
+        run: pip install -r packaging/macos/requirements.txt
+
+      - name: DMG derleniyor
+        run: |
+          export DAYPAD_VERSION=$([[ "$GITHUB_REF_NAME" == v* ]] && echo "${GITHUB_REF_NAME#v}" || echo "0.1.$GITHUB_RUN_NUMBER")
+          bash packaging/macos/build.sh
+
+      - name: Paketlenmiş sunucu açılıyor mu
+        run: |
+          export DAYPAD_DATA_DIR="$RUNNER_TEMP/daypad-pkg"
+          hdiutil attach packaging/macos/Output/Daypad.dmg -mountpoint "$RUNNER_TEMP/dmg" -nobrowse -quiet
+          "$RUNNER_TEMP/dmg/Daypad.app/Contents/Resources/server/daypad-server" > "$RUNNER_TEMP/server.log" 2>&1 &
+          PID=$!
+          ok=0
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:47821/api/ping || true)
+            if [[ "$code" == 200 || "$code" == 401 ]]; then ok=1; break; fi
+            sleep 0.5
+          done
+          if [[ $ok == 1 ]]; then   # arayuz sayfasi da paketten geliyor mu (ui/ dosyalari)
+            TOKEN=$(cat "$DAYPAD_DATA_DIR/token")
+            curl -sf "http://127.0.0.1:47821/?token=$TOKEN" | grep -q "Daypad" || ok=0
+          fi
+          kill $PID || true
+          if [[ $ok != 1 ]]; then cat "$RUNNER_TEMP/server.log"; echo "Paketlenmis sunucu baslamadi"; exit 1; fi
+          codesign --verify --strict "$RUNNER_TEMP/dmg/Daypad.app"
+          hdiutil detach "$RUNNER_TEMP/dmg" -quiet
+          echo "Paketlenmis uygulama calisiyor"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Daypad-macOS
+          path: packaging/macos/Output/Daypad.dmg
+
+      - name: Sürüme ekle (yalnızca v* etiketinde)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" packaging/macos/Output/Daypad.dmg \
+            --title "Daypad $GITHUB_REF_NAME" --notes-file packaging/release-notes.md --verify-tag \
+          || gh release upload "$GITHUB_REF_NAME" packaging/macos/Output/Daypad.dmg --clobber

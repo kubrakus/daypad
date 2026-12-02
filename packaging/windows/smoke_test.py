@@ -246,5 +246,32 @@ rs = api("/api/reset-settings", {})
 check(rs.get("ok") and not D.SETTINGS_FILE.exists() and any(D.DATA_DIR.glob("settings.yedek-*.json")), "ayarlar sifirlandi (yedege tasindi, silinmedi)")
 check(api("/api/settings").get("onboarded") is not True, "sifirlamadan sonra karsilama sihirbazi acilir")
 
+# Uygulama ikonu (avatar): .ico olusturma, Windows'un okuyabilmesi, yalnizca Daypad kisayollarinin degismesi
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import winicon as WI  # noqa: E402
+import base64 as _b64  # noqa: E402
+import shutil as _sh  # noqa: E402
+
+png = open(os.path.join(ROOT, "helpers", "daypad-icon.png"), "rb").read()
+urls = {s: "data:image/png;base64," + _b64.b64encode(png).decode() for s in (256, 32)}
+ico_path = WI.save_icon(os.path.join(TMP, "icon"), WI.decode_pngs(urls))
+raw = open(ico_path, "rb").read()
+check(raw[:4] == b"\x00\x00\x01\x00" and int.from_bytes(raw[4:6], "little") == 2, "avatar ikonu .ico olarak yazildi")
+u = WI._user32()
+check(bool(u.LoadImageW(None, ico_path, 1, 32, 32, 0x10)), "Windows .ico dosyasini okuyabiliyor (LoadImage)")
+import win32com.client  # noqa: E402
+
+lnk_dir = os.path.join(TMP, "kisayollar")
+os.makedirs(lnk_dir)
+fake_exe = os.path.join(TMP, "Daypad.exe")
+_sh.copy(sys.executable, fake_exe)
+sh = win32com.client.Dispatch("WScript.Shell")
+for name, target in (("Daypad.lnk", fake_exe), ("Baska.lnk", sys.executable)):
+    sc = sh.CreateShortcut(os.path.join(lnk_dir, name)); sc.TargetPath = target; sc.Save()
+n = WI.update_shortcuts(fake_exe, ico_path, dirs=[lnk_dir])
+check(n == 1 and sh.CreateShortcut(os.path.join(lnk_dir, "Daypad.lnk")).IconLocation.lower() == f"{ico_path},0".lower(), "Daypad kisayolunun ikonu degisti")
+check(ico_path.lower() not in sh.CreateShortcut(os.path.join(lnk_dir, "Baska.lnk")).IconLocation.lower(), "baska uygulamanin kisayoluna dokunulmadi")
+check(WI.update_shortcuts(fake_exe, ico_path, dirs=[lnk_dir]) == 0, "ayni ikon tekrar yazilmiyor")
+
 print(f"\n{len(FAILS)} hata" if FAILS else "\nTum testler gecti", flush=True)
 sys.exit(1 if FAILS else 0)

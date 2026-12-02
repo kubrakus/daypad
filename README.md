@@ -36,6 +36,13 @@ These work and are tested automatically, but haven't seen much real-world use ye
 ## Install
 
 ### macOS
+1. Download **`Daypad.dmg`** from the [Releases](https://github.com/kubrakus/daypad/releases) page (Apple silicon, macOS 12+).
+2. Open it and drag **Daypad** onto the **Applications** folder.
+3. Open Daypad. The first time, macOS says it *cannot verify the developer* because the app is not notarized by Apple yet: open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. macOS does not ask again.
+
+No Python, Command Line Tools or Terminal needed: everything Daypad uses is inside the app.
+
+#### Or install with Terminal
 ```bash
 git clone https://github.com/kubrakus/daypad.git
 cd daypad
@@ -103,7 +110,8 @@ Nothing leaves your computer unless you use an online AI provider or Gmail.
 - API keys are kept in the macOS Keychain or Windows Credential Manager, never in plain files.
 
 ## Uninstall
-- **macOS:** run `~/.daypad/uninstall.sh`. It moves the app, the login item and `~/.daypad` to the Trash, and asks whether to reset your settings.
+- **macOS (DMG):** drag Daypad from Applications to the Trash. Your settings stay in `~/Library/Application Support/Daypad`.
+- **macOS (Terminal install):** run `~/.daypad/uninstall.sh`. It moves the app, the login item and `~/.daypad` to the Trash, and asks whether to reset your settings.
 - **Windows:** Settings › Apps › Daypad › Uninstall. The uninstaller asks whether to reset your settings.
 - Resetting settings never deletes them: they are moved next to the original as `Daypad-yedek-<date>`, and the welcome wizard opens again on the next install. To start over without uninstalling: Settings › Daypad'i kaldır… › Reset settings.
 - Your files in the Daypad folder, your notes and your vault are **never removed**.
@@ -112,7 +120,7 @@ Nothing leaves your computer unless you use an online AI provider or Gmail.
 The interface is written in Turkish. Other languages live in `ui/i18n/<language>.json` (`"Turkish text": "translation"`). To add a language, copy `en.json`, translate the values and open a pull request.
 
 ## Building from source
-- **macOS:** `./install.sh` (no extra packages; uses the system Python).
+- **macOS:** `./install.sh` (no extra packages; uses the system Python). To build `Daypad.dmg`: `pip install -r packaging/macos/requirements.txt`, then `packaging/macos/build.sh`. Every push builds and tests the DMG in GitHub Actions (`.github/workflows/macos.yml`).
 - **Windows:** `pip install -r packaging/windows/requirements.txt`, then `python packaging/windows/desktop.py`. Every push to `main` builds and tests the Windows installer in GitHub Actions (`.github/workflows/windows.yml`).
 
 ## Author

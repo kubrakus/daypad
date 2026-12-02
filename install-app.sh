@@ -19,10 +19,9 @@ fi
 
 echo "• derleniyor…"
 swiftc -O -o "$BUILD/Daypad" "$HERE/helpers/app.swift" -framework AppKit -framework WebKit -framework Carbon
-swiftc -O -o "$BUILD/icon" "$HERE/helpers/icon.swift" -framework AppKit
 
 echo "• ikon…"
-"$BUILD/icon" "$BUILD/icon.png"
+cp "$HERE/helpers/daypad-icon.png" "$BUILD/icon.png"   # varsayilan ikon: kurbaga (avatar secilince uygulama kendisi degistirir)
 mkdir -p "$BUILD/Daypad.iconset"
 for s in 16 32 128 256 512; do
   sips -z $s $s "$BUILD/icon.png" --out "$BUILD/Daypad.iconset/icon_${s}x${s}.png" >/dev/null

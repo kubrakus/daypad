@@ -1,0 +1,2 @@
+# macOS paketi icin (kodun kendisi ek paket kullanmaz; yalnizca derleme araci)
+pyinstaller==6.11.1     # Python + kodu Daypad.app icine gomer

@@ -42,7 +42,7 @@ jobs:
       - name: Uygulama paketi (PyInstaller)
         shell: bash
         run: |
-          pyinstaller --noconfirm --windowed --name Daypad --paths . \
+          pyinstaller --noconfirm --windowed --name Daypad --icon helpers/daypad.ico --paths . \
             --collect-submodules host \
             --collect-submodules winrt --hidden-import win32com.client --hidden-import pythoncom --collect-data tzdata \
             --add-data "ui;ui" --add-data "rules.default.json;." --add-data "edition.json;." \
@@ -82,5 +82,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" packaging/windows/Output/Daypad-Setup.exe \
-            --title "Daypad $GITHUB_REF_NAME" --notes "Windows kurulum dosyası: Daypad-Setup.exe. macOS için README'deki kurulum adımlarına bak." \
-            --verify-tag
+            --title "Daypad $GITHUB_REF_NAME" --notes-file packaging/release-notes.md --verify-tag \
+          || gh release upload "$GITHUB_REF_NAME" packaging/windows/Output/Daypad-Setup.exe --clobber   # macOS isi once olusturduysa

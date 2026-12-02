@@ -48,8 +48,32 @@ def main():
         while True:
             time.sleep(3600)
     import webview  # pywebview (WebView2)
-    webview.create_window("Daypad", url, width=1440, height=900, min_size=(960, 640), text_select=True)  # varsayilan False: metin secilemiyor, kopyalanamiyordu
+    import winicon
+    data_dir = str(D.DATA_DIR)
+    win = webview.create_window("Daypad", url, width=1440, height=900, min_size=(960, 640), text_select=True,  # varsayilan False: metin secilemiyor, kopyalanamiyordu
+                                js_api=AppApi(data_dir))
+    win.events.shown += lambda: _quiet(winicon.apply_saved, data_dir)  # daha once secilen avatar ikonu
     webview.start()
+
+
+def _quiet(fn, *a):
+    try:
+        return fn(*a)
+    except Exception as e:  # ikon gibi kozmetik islerde hata uygulamayi durdurmasin
+        print(f"ikon: {e}", flush=True)
+        return {"ok": False, "error": str(e)[:200]}
+
+
+class AppApi:
+    """Arayuzun cagirabildigi pencere islevleri (window.pywebview.api.*)."""
+
+    def __init__(self, data_dir):
+        self._data_dir = data_dir
+
+    def set_icon(self, pngs):
+        """Avatar ikonu: pencere + Daypad'in kendi kisayollari (macOS'taki Dock ikonunun karsiligi)."""
+        import winicon
+        return _quiet(winicon.set_app_icon, self._data_dir, pngs)
 
 
 if __name__ == "__main__":

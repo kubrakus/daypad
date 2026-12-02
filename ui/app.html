@@ -2067,9 +2067,10 @@ function avatarHTML(profile, size, o={}){
   return `<span class="${cls}" style="${st}">${(AVATARS[k]||AVATARS.frog).svg}</span>`;
 }
 
-/* ---------- DOCK IKONU (yalnizca Daypad.app icinde): avatar + vurgu rengi ---------- */
+/* ---------- UYGULAMA IKONU: avatar + vurgu rengi (macOS: Dock · Windows: pencere + Daypad kisayollari) ---------- */
+let _winIconSent='';
 async function updateDockIcon(){
-  const h=window.webkit?.messageHandlers?.duzen; if(!h || !S.settings) return;
+  const h=window.webkit?.messageHandlers?.duzen, pw=window.pywebview?.api?.set_icon ? window.pywebview.api : null; if((!h && !pw) || !S.settings) return;
   const pr=S.settings.profile||{}, N=512, c=document.createElement('canvas'); c.width=c.height=N; const g=c.getContext('2d');
   const cs=getComputedStyle(document.documentElement), acc=cs.getPropertyValue('--acc').trim()||'#3b6cf6', acc2=cs.getPropertyValue('--acc2').trim()||acc;
   const r=92, m=40, w=N-2*m; g.save(); g.beginPath(); g.roundRect ? g.roundRect(m,m,w,w,r) : g.rect(m,m,w,w); g.closePath();
@@ -2084,9 +2085,12 @@ async function updateDockIcon(){
     let x=new XMLSerializer().serializeToString(sv); ['--av-ink','--av-3','--av'].forEach(v=>{ x=x.split(`var(${v})`).join(st.getPropertyValue(v).trim()||'#888'); });
     if(!/xmlns=/.test(x)) x=x.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'); x=x.replace('<svg',`<svg width="${bs}" height="${bs}"`);
     tmp.remove(); await draw('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)); }
-  try{ h.postMessage({icon:c.toDataURL('image/png')}); }catch(e){}
+  if(h){ try{ h.postMessage({icon:c.toDataURL('image/png')}); }catch(e){} }
+  if(pw){ const out={}; for(const s of [256,48,32,24,16]){ const k=document.createElement('canvas'); k.width=k.height=s; const kg=k.getContext('2d'); kg.imageSmoothingQuality='high'; kg.drawImage(c,0,0,s,s); out[s]=k.toDataURL('image/png'); }
+    if(out[256]!==_winIconSent){ _winIconSent=out[256]; try{ await pw.set_icon(out); }catch(e){ _winIconSent=''; } } }  // ayni ikonu tekrar gonderme (kisayollar taranmasin)
 }
 let _dockT; const scheduleDockIcon=()=>{ clearTimeout(_dockT); _dockT=setTimeout(updateDockIcon,400); };
+window.addEventListener('pywebviewready', ()=>scheduleDockIcon());  // Windows: pencere API'si hazir olunca
 
 /* ---------- AYARLAR UYGULA ---------- */
 const ACCENTS = [['Kurbağa','#7cb518'],['Okyanus','#3b6cf6'],['Lavanta','#7c4dff'],['Gül','#e0457b'],['Mandalina','#f08c00'],['Turkuaz','#0ca5a5'],['Kiraz','#e03131'],['Grafit','#475569']];
@@ -2331,7 +2335,7 @@ async function renderSettings(){
     foldersBind(F,'sF',nf=>sf(nf),()=>reloadPage()); }; sf();
   $('#sOnb').onclick=()=>onboarding();
   $('#sUninst').onclick=()=>{ const win=/Windows/i.test(navigator.userAgent);
-    modal("Daypad'i kaldırmak",`<p>${win?'Ayarlar › Uygulamalar › Yüklü uygulamalar › <b>Daypad › Kaldır</b>. Kaldırıcı, ayarlarının da sıfırlanmasını isteyip istemediğini sorar.':'Terminal\'de: <code>~/.daypad/uninstall.sh</code> — uygulamayı Çöp Sepeti\'ne taşır, ayarları sıfırlamak isteyip istemediğini sorar.'}</p>
+    modal("Daypad'i kaldırmak",`<p>${win?'Ayarlar › Uygulamalar › Yüklü uygulamalar › <b>Daypad › Kaldır</b>. Kaldırıcı, ayarlarının da sıfırlanmasını isteyip istemediğini sorar.':'<b>DMG ile kurduysan:</b> Uygulamalar klasöründen Daypad\'i Çöp Sepeti\'ne sürükle.<br><b>Terminal ile kurduysan:</b> <code>~/.daypad/uninstall.sh</code> — uygulamayı Çöp Sepeti\'ne taşır, ayarları sıfırlamak isteyip istemediğini sorar.'}</p>
       <p class="hint">Daypad klasöründeki dosyaların, notların ve kasan hiçbir durumda silinmez. Ayarlar sıfırlanırsa silinmez, yanına yedek olarak taşınır; sonraki açılışta karşılama sihirbazı seni karşılar.</p>
       <p>Uygulamayı kaldırmadan yalnızca baştan başlamak istersen ayarlarını şimdi sıfırlayabilirsin.</p>`,
       [['Vazgeç',''],['Ayarları sıfırla ve sihirbazı aç','',async()=>{ try{ const r=await api('/api/reset-settings',{}); toast('Ayarlar yedeğe taşındı: '+r.backup); setTimeout(reloadPage,900); }catch(e){ toast(e.message); } }]]); }; $('#sIdx').onclick=async()=>{ await api('/api/index',{}); toast('İndeks arka planda yenileniyor'); };

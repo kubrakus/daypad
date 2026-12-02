@@ -200,7 +200,7 @@ DEFAULT_SETTINGS = {
     # extra_roots: ev klasoru disinda arama/gezinme icin izin verilen diskler/klasorler
     "folders": {"root": "", "sources": [], "extra_roots": []},
     "lang": "",  # bos: eski kurulum Turkce, yeni kurulumda sihirbaz sorar
-    "profile": {"name": "", "avatar": "cat", "emoji": "🙂"},
+    "profile": {"name": "", "avatar": "frog", "emoji": "🙂"},
     "assistant": {"name": "Asistan", "enabled": True, "chatty": True},
     "theme": {"accent": "#7cb518", "mode": "auto", "hero": "gradient"},
     "privacy": {"share_mode": False, "private_categories": ["Kisisel"], "auto_lock_min": 10, "hidden_recent": [], "recent_files": True,

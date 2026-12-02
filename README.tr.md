@@ -36,6 +36,13 @@ Bunlar çalışıyor ve otomatik testlerden geçiyor, ama henüz gerçek kullan�
 ## Kurulum
 
 ### macOS
+1. [Releases](https://github.com/kubrakus/daypad/releases) sayfasından **`Daypad.dmg`**'yi indir (Apple çipli Mac, macOS 12+).
+2. Aç ve **Daypad**'i **Uygulamalar** klasörüne sürükle.
+3. Daypad'i aç. Uygulama henüz Apple tarafından onaylanmadığı için macOS ilk seferde *geliştiriciyi doğrulayamadığını* söyler: **Sistem Ayarları › Gizlilik ve Güvenlik**'i aç, aşağı kaydır ve **Yine de Aç**'a tıkla. macOS bunu bir daha sormaz.
+
+Python, Komut Satırı Araçları ya da Terminal gerekmez: Daypad'in kullandığı her şey uygulamanın içinde.
+
+#### Ya da Terminal ile kur
 ```bash
 git clone https://github.com/kubrakus/daypad.git
 cd daypad
@@ -103,7 +110,8 @@ Daypad yalnızca senin izin verdiğin şeyleri okur. macOS ve Windows bu izinler
 - API anahtarları düz dosyada değil, macOS Anahtar Zinciri'nde ya da Windows Kimlik Bilgisi Yöneticisi'nde saklanır.
 
 ## Kaldırma
-- **macOS:** `~/.daypad/uninstall.sh` çalıştır. Uygulamayı, oturum açılışı kaydını ve `~/.daypad`'i Çöp Sepeti'ne taşır; ayarlarını sıfırlamak isteyip istemediğini sorar.
+- **macOS (DMG):** Daypad'i Uygulamalar klasöründen Çöp Sepeti'ne sürükle. Ayarların `~/Library/Application Support/Daypad` içinde kalır.
+- **macOS (Terminal ile kurulum):** `~/.daypad/uninstall.sh` çalıştır. Uygulamayı, oturum açılışı kaydını ve `~/.daypad`'i Çöp Sepeti'ne taşır; ayarlarını sıfırlamak isteyip istemediğini sorar.
 - **Windows:** Ayarlar › Uygulamalar › Daypad › Kaldır. Kaldırıcı, ayarlarını sıfırlamak isteyip istemediğini sorar.
 - Ayarları sıfırlamak onları silmez: `Daypad-yedek-<tarih>` adıyla yanına taşınır ve bir sonraki kurulumda karşılama sihirbazı baştan açılır. Kaldırmadan baştan başlamak için: Ayarlar › Daypad'i kaldır… › Ayarları sıfırla.
 - Daypad klasöründeki dosyaların, notların ve kasan **asla silinmez**.
@@ -112,7 +120,7 @@ Daypad yalnızca senin izin verdiğin şeyleri okur. macOS ve Windows bu izinler
 Arayüz Türkçe yazılmıştır. Diğer diller `ui/i18n/<dil>.json` dosyalarında durur (`"Türkçe metin": "çeviri"`). Yeni bir dil eklemek için `en.json`'u kopyala, değerleri çevir ve bir pull request aç.
 
 ## Kaynaktan derleme
-- **macOS:** `./install.sh` (ek paket gerekmez; sistemin Python'unu kullanır).
+- **macOS:** `./install.sh` (ek paket gerekmez; sistemin Python'unu kullanır). `Daypad.dmg` derlemek için: `pip install -r packaging/macos/requirements.txt`, ardından `packaging/macos/build.sh`. Her gönderimde DMG GitHub Actions'ta derlenir ve test edilir (`.github/workflows/macos.yml`).
 - **Windows:** `pip install -r packaging/windows/requirements.txt`, ardından `python packaging/windows/desktop.py`. `main` dalına yapılan her gönderimde Windows kurulum dosyası GitHub Actions'ta derlenir ve test edilir (`.github/workflows/windows.yml`).
 
 ## Geliştiren

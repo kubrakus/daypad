@@ -21,6 +21,8 @@ SolidCompression=yes
 WizardStyle=modern
 LicenseFile=..\..\LICENSE
 UninstallDisplayName=Daypad
+UninstallDisplayIcon={app}\Daypad.exe
+SetupIconFile=..\..\helpers\daypad.ico
 
 [Languages]
 Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"

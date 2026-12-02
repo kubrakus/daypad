@@ -6,7 +6,11 @@ import WebKit
 import UserNotifications
 
 let bundle = Bundle.main
+// DMG paketi: Python ve kod uygulamanin icinde (Contents/Resources/server). Yoksa ~/.daypad kurulumu (install.sh).
+let bundledServer = (bundle.resourcePath ?? "") + "/server/daypad-server"
+let isBundled = FileManager.default.isExecutableFile(atPath: bundledServer)
 let appDir = (bundle.object(forInfoDictionaryKey: "DaypadAppDir") as? String) ?? (bundle.object(forInfoDictionaryKey: "DuzenAppDir") as? String) ?? (NSHomeDirectory() + "/.daypad")
+let serverPattern = isBundled ? bundledServer : appDir + "/server.py"  // yeniden baslatmada kapatilacak surec
 let dataDir: String = {
     let asd = NSHomeDirectory() + "/Library/Application Support/"
     let fm = FileManager.default
@@ -32,6 +36,7 @@ func ping() -> Bool {
 
 func ensureServer() -> Bool {  // sunucu: <appDir>/duzen.py (motor dosya adi degismedi)
     if ping() { return true }
+    if isBundled { return startBundledServer() }
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "/usr/bin/env")
     p.arguments = ["python3", appDir + "/duzen.py", "ui", "--no-open"]
@@ -42,6 +47,29 @@ func ensureServer() -> Bool {  // sunucu: <appDir>/duzen.py (motor dosya adi deg
     try? p.run()
     p.waitUntilExit()
     for _ in 0..<40 { if ping() { return true }; Thread.sleep(forTimeInterval: 0.15) }
+    return false
+}
+
+// gomulu sunucu: arka planda calismaya devam eder (pencere kapansa da), ciktisi server.log'a yazilir
+func startBundledServer() -> Bool {
+    let fm = FileManager.default
+    try? fm.createDirectory(atPath: dataDir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+    let logPath = dataDir + "/server.log"
+    if !fm.fileExists(atPath: logPath) { fm.createFile(atPath: logPath, contents: nil, attributes: [.posixPermissions: 0o600]) }
+    let log = FileHandle(forWritingAtPath: logPath)
+    log?.seekToEndOfFile()
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: bundledServer)
+    p.currentDirectoryURL = URL(fileURLWithPath: NSHomeDirectory())
+    var env = ProcessInfo.processInfo.environment
+    env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    p.environment = env
+    p.standardInput = FileHandle.nullDevice
+    p.standardOutput = log ?? FileHandle.nullDevice
+    p.standardError = log ?? FileHandle.nullDevice
+    do { try p.run() } catch { return false }
+    // ilk acilista paket dosyalari diskten okunur; 15 sn'ye kadar bekle
+    for _ in 0..<100 { if ping() { return true }; if !p.isRunning { return ping() }; Thread.sleep(forTimeInterval: 0.15) }
     return false
 }
 
@@ -234,7 +262,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDe
         DispatchQueue.global().async {
             let k = Process()
             k.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
-            k.arguments = ["-a", "-f", appDir + "/server.py"]
+            k.arguments = ["-a", "-f", serverPattern]
             try? k.run(); k.waitUntilExit()
             for _ in 0..<40 { if !ping() { break }; Thread.sleep(forTimeInterval: 0.2) }
             Thread.sleep(forTimeInterval: 0.5)
