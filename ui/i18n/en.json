@@ -1434,7 +1434,40 @@
 "yanıtı": "reply goes to",
 "yanıtın": "your reply",
 "✓ Katılıyorum": "✓ Yes",
-"✕ Katılmıyorum": "✕ No"
+"✕ Katılmıyorum": "✕ No",
+". Kaldırıcı, ayarlarının da sıfırlanmasını isteyip istemediğini sorar.": ". The uninstaller asks whether to reset your settings too.",
+"API anahtarı istiyor": "asks for an API key",
+"Ayarlar yedeğe taşındı": "Settings moved to a backup",
+"Ayarlar › Uygulamalar › Yüklü uygulamalar ›": "Settings › Apps › Installed apps ›",
+"Ayarları sıfırla ve sihirbazı aç": "Reset settings and open the wizard",
+"Daypad klasöründeki dosyaların, notların ve kasan hiçbir durumda silinmez. Ayarlar sıfırlanırsa silinmez, yanına yedek olarak taşınır; sonraki açılışta karşılama sihirbazı seni karşılar.": "Your files in the Daypad folder, your notes and your vault are never deleted. Reset settings aren't deleted either; they are moved aside as a backup and the welcome wizard greets you on the next start.",
+"Daypad › Kaldır": "Daypad › Uninstall",
+"Daypad'i kaldırmak": "Uninstalling Daypad",
+"Daypad'i kaldır…": "Uninstall Daypad…",
+"Kurulum tamam 🎉 Sıradakiler": "Setup done 🎉 Next up",
+"Model hazır ✓": "Model ready ✓",
+"Model indirilemedi": "Couldn't download the model",
+"Model iniyor": "Model downloading",
+"Ollama kurulu ama çalışmıyor": "Ollama is installed but not running",
+"Uygulamayı kaldırmadan yalnızca baştan başlamak istersen ayarlarını şimdi sıfırlayabilirsin.": "If you only want to start over without uninstalling, you can reset your settings now.",
+"Yerel model kutusu burada — kur, başlat ya da model indir. Her adım önce onay sorar.": "The local model box is here — install, start or download a model. Every step asks first.",
+"Yerel model var ama asistan ona bağlı değil": "A local model is available but the assistant isn't using it",
+"anahtarı ekle": "add the key",
+"bir model indir": "download a model",
+"bitince haber vereceğim": "I'll let you know when it's done",
+"hazır ama henüz model yok": "is ready but has no model yet",
+"indirildi; asistan artık bu bilgisayarda çalışıyor 🔒 Bir şey sor, deneyelim": "downloaded; the assistant now runs on this computer 🔒 Ask something to try it",
+"oMLX kurulu ama çalışmıyor": "oMLX is installed but not running",
+"uygulamayı Çöp Sepeti'ne taşır, ayarları sıfırlamak isteyip istemediğini sorar.": "moves the app to the Trash and asks whether to reset your settings.",
+"önizle": "preview",
+"Şifreli Kasa henüz yok": "No encrypted Vault yet",
+"✓ Asistan yerel modelle çalışıyor": "✓ The assistant runs on a local model",
+"Hangi diskte dursun?": "Which drive should it live on?",
+"Kendi kuralların — adında bu kelime geçen dosyaları şu klasöre taşı": "Your own rules — move files whose name contains this word to this folder",
+"Klasör seç ve ekle…": "Choose folder and add…",
+"Düzenle önce senin kurallarına bakar. Büyük/küçük harf ve Türkçe karakter fark etmez. Taşımadan önce her zaman önizleme gösterilir; hiçbir şey silinmez.": "Tidy checks your rules first. Case and Turkish letters don't matter. A preview is always shown before moving; nothing is deleted.",
+"Kural eklendi": "Rule added",
+"ör. fatura": "e.g. invoice"
 },
 "patterns": [
 [
@@ -2216,6 +2249,18 @@
 [
 "· {0} katılımcı",
 "· {0} guests"
+],
+[
+"{0} API anahtarı istiyor —",
+"{0} asks for an API key —"
+],
+[
+"{0} hazır ama henüz model yok —",
+"{0} is ready but has no model yet —"
+],
+[
+"{0} — bitince haber vereceğim",
+"{0} — I'll let you know when it's done"
 ]
 ]
 }

@@ -337,6 +337,21 @@ def rule_matches(rule, folded_name, ext, source_label):
     return True
 
 
+def custom_rules(settings=None):
+    """Kullanicinin kendi kurallari: [{kw, dest}] — adinda kw gecen dosyalar dest klasorune (ilk eslesen)."""
+    out = []
+    for r in ((settings or load_settings()).get("folders") or {}).get("custom_rules") or []:
+        kw, dest = fold(nfc(str(r.get("kw") or ""))).strip(), str(r.get("dest") or "")
+        if kw and dest and os.path.isabs(dest):
+            out.append({"kw": kw, "dest": dest})
+    return out
+
+
+def custom_match(rules, name):
+    fn = fold(nfc(name))
+    return next((r for r in rules if r["kw"] in fn), None)
+
+
 def classify(rules_list, name, ext, source_label):
     fn = fold(nfc(name))
     for r in rules_list:
@@ -441,6 +456,7 @@ def build_plan():
     settings = load_settings()
     mount = vault_mount()
     dest_root = expand(cfg["dest_root"])
+    my_rules = custom_rules(settings)
     protected = {str(expand(p["path"])): p["why"] for p in cfg.get("protected", [])}
     ignore = [re.compile(x) for x in cfg.get("ignore_names", [])]
     keep_set = set(load_list("organize-ignore.json"))   # kullanicinin "yerinde birak, bir daha onerme" dedikleri
@@ -505,6 +521,15 @@ def build_plan():
                     items.append(it)
                     continue
             else:
+                cr = custom_match(my_rules, name)
+                if cr:
+                    if os.path.normcase(os.path.abspath(cr["dest"])) == os.path.normcase(os.path.abspath(str(src_dir))):
+                        it.update(kind="keep", note="kendi kuralın: zaten hedef klasörde")
+                    else:
+                        it.update(kind="move", category="Kuralın/" + (Path(cr["dest"]).name or cr["dest"]), dst=str(Path(cr["dest"]) / name),
+                                  custom=cr["dest"], note=f"kendi kuralın: adında “{cr['kw']}” geçiyor")
+                    items.append(it)
+                    continue
                 # zip'in acilmis klasoru yaninda duruyorsa -> arsiv
                 stem = os.path.splitext(name)[0]
                 if ext == "zip" and stem in names_here and (src_dir / stem).is_dir():

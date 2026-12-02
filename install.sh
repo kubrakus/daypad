@@ -22,7 +22,7 @@ if [[ -d "$DEST" && "$SRC" != "$DEST" ]]; then
   BK="$DEST.yedek-$(date +%Y%m%d-%H%M%S)"; mv "$DEST" "$BK"; echo "  önceki kurulum yedeklendi: $BK (silinmedi)"
 fi
 if [[ "$SRC" != "$DEST" ]]; then mkdir -p "$DEST"; ditto "$SRC" "$DEST"; fi
-chmod +x "$DEST/duzen.py" "$DEST/install-app.sh"
+chmod +x "$DEST/duzen.py" "$DEST/install-app.sh" "$DEST/uninstall.sh"
 
 say "• Yardımcı araçlar derleniyor (metin çıkarma/OCR, uygulama ikonları, takvim)"
 mkdir -p "$DEST/bin"

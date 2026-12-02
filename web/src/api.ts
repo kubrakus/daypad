@@ -12,8 +12,12 @@ export interface FoldersInfo {
   extra_roots: string[];
   drives: Drive[];
   home: string;
+  win?: boolean;
+  custom_rules: CustomRule[];
 }
-export interface FoldersPatch { root?: string; sources?: string[]; extra_roots?: string[] }
+/** Kullanicinin kendi tasima kurali: adinda kw gecen dosyalar dest klasorune */
+export interface CustomRule { kw: string; dest: string }
+export interface FoldersPatch { root?: string; sources?: string[]; extra_roots?: string[]; custom_rules?: CustomRule[] }
 
 export const api = {
   folders: () => host().api<FoldersInfo>('/api/folders'),

@@ -228,5 +228,23 @@ c1.execute("BEGIN IMMEDIATE"); c1.execute("INSERT OR REPLACE INTO opens VALUES('
 check(c2.execute("SELECT count(*) FROM files").fetchone() is not None, "indeks yazilirken okuma kilitlenmiyor (WAL)")
 c1.rollback()
 
+# Kendi kuralin: "fatura" gecen dosyalar secilen klasore (D: gibi baska bir yer)
+kdest = __import__("pathlib").Path(TMP) / "Faturalarim"
+kdest.mkdir(exist_ok=True)
+fr = api("/api/folders", {"custom_rules": [{"kw": "Fatura", "dest": str(kdest).replace("\\", "/")}]})
+check(len(fr.get("custom_rules") or []) == 1 and fr.get("win") is True, "kendi kurali kaydedildi")
+cm = D.custom_match(D.custom_rules(), "2026 FATURA Şubat.pdf")
+check(bool(cm) and os.path.normcase(cm["dest"]) == os.path.normcase(str(kdest)), "kural eslesiyor (buyuk/kucuk harf, Turkce harf)")
+try:
+    api("/api/folders", {"custom_rules": [{"kw": "x1", "dest": os.environ.get("APPDATA", "C:\\Users")}]})
+    check(False, "sistem klasoru hedef olarak reddedildi")
+except urllib.error.HTTPError:
+    check(True, "sistem klasoru hedef olarak reddedildi")
+api("/api/folders", {"custom_rules": []})
+# Bastan basla: ayarlar silinmez, yedege tasinir; sihirbaz yeniden acilir
+rs = api("/api/reset-settings", {})
+check(rs.get("ok") and not D.SETTINGS_FILE.exists() and any(D.DATA_DIR.glob("settings.yedek-*.json")), "ayarlar sifirlandi (yedege tasindi, silinmedi)")
+check(api("/api/settings").get("onboarded") is not True, "sifirlamadan sonra karsilama sihirbazi acilir")
+
 print(f"\n{len(FAILS)} hata" if FAILS else "\nTum testler gecti", flush=True)
 sys.exit(1 if FAILS else 0)

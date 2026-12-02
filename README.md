@@ -93,9 +93,10 @@ Nothing leaves your computer unless you use an online AI provider or Gmail.
 - API keys are kept in the macOS Keychain or Windows Credential Manager, never in plain files.
 
 ## Uninstall
-- **macOS:** delete `~/Applications/Daypad.app`, run `~/.daypad/install-app.sh --uninstall-login` to stop starting at login, then delete `~/.daypad`.
-- **Windows:** Settings › Apps › Daypad › Uninstall.
-- Your data (settings, notes, vault, organized files) is **never removed automatically**. Delete the folders listed above yourself if you want to.
+- **macOS:** run `~/.daypad/uninstall.sh`. It moves the app, the login item and `~/.daypad` to the Trash, and asks whether to reset your settings.
+- **Windows:** Settings › Apps › Daypad › Uninstall. The uninstaller asks whether to reset your settings.
+- Resetting settings never deletes them: they are moved next to the original as `Daypad-yedek-<date>`, and the welcome wizard opens again on the next install. To start over without uninstalling: Settings › Daypad'i kaldır… › Reset settings.
+- Your files in the Daypad folder, your notes and your vault are **never removed**.
 
 ## Translating
 The interface is written in Turkish. Other languages live in `ui/i18n/<language>.json` (`"Turkish text": "translation"`). To add a language, copy `en.json`, translate the values and open a pull request.

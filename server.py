@@ -167,7 +167,8 @@ def folders_info():
     return {"root": str(D.ROOT_DIR), "root_default": str(D.DEFAULT_ROOT), "root_lock": _root_lock(), "root_used": used,
             "sources": [str(D.expand(s)) for s in cfg.get("sources", [])],
             "source_choices": [{"key": k, "path": str(v)} for k, v in ud.items()],
-            "extra_roots": [str(x) for x in D.extra_roots()], "drives": HOST.drives(), "home": HOME}
+            "extra_roots": [str(x) for x in D.extra_roots()], "drives": HOST.drives(), "home": HOME, "win": os.name == "nt",
+            "custom_rules": [{"kw": str(r.get("kw") or ""), "dest": str(r.get("dest") or "")} for r in st.get("custom_rules") or []]}
 
 
 def folders_save(b):
@@ -200,7 +201,23 @@ def folders_save(b):
             if p.is_absolute() and p.is_dir() and str(p) not in ex:
                 ex.append(str(p))
         new["extra_roots"] = ex
+    if "custom_rules" in b:
+        rules = []
+        for r in (b.get("custom_rules") or [])[:50]:
+            kw, dest = str(r.get("kw") or "").strip()[:60], str(r.get("dest") or "").strip()
+            if len(kw) < 2:
+                raise ValueError("Anahtar kelime en az 2 harf olmalı")
+            if not dest or not os.path.isabs(dest):
+                raise ValueError("Hedef klasör seç")
+            dp = Path(dest)
+            if not dp.is_dir():
+                raise ValueError(f"Klasör bulunamadı: {dest}")
+            if HOST.NAME == "win" and any(seg.lower() in ("windows", "program files", "program files (x86)", "appdata") for seg in dp.parts):
+                raise PermissionError("Sistem klasörleri hedef olamaz")
+            rules.append({"kw": kw, "dest": str(dp)})
+        new["custom_rules"] = rules
     D.save_settings({"folders": new})
+    _plan_cache["plan"] = None  # kurallar degisti: onizleme yeniden hesaplansin
     reindex_bg()
     return folders_info()
 
@@ -1133,6 +1150,11 @@ class H(BaseHTTPRequestHandler):
             if p == "/api/localai/use":
                 r = LAI.use(str(b.get("base_url", "")), str(b.get("model", "")))
                 return self._json(r)
+            if p == "/api/reset-settings":  # baştan başla: ayarlar silinmez, yanına yedek olarak taşınır
+                bk = D.SETTINGS_FILE.with_name(f"settings.yedek-{time.strftime('%Y%m%d-%H%M%S')}.json")
+                if D.SETTINGS_FILE.exists():
+                    D.SETTINGS_FILE.rename(bk)
+                return self._json({"ok": True, "backup": D.tilde(str(bk))})
             if p == "/api/pickfolder":
                 got = HOST.pick_folder(str(b.get("title") or "Klasör seç")[:80])
                 return self._json({"path": got})

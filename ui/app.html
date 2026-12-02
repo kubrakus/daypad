@@ -814,6 +814,12 @@ input[type=checkbox]{accent-color:var(--acc);width:15px;height:15px;margin:0;fle
 .mmb iframe{width:100%;border:0;height:80px;background:#fff;border-radius:8px}
 .mimg{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:7px 10px;background:var(--warn-soft);color:var(--warn);border-radius:9px;font-size:12px;font-weight:550}
 .matts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.dchips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+.dchips .btn.on{background:var(--ok-soft);color:var(--ok);border-color:var(--ok);opacity:1}
+.crule{display:flex;align-items:center;gap:8px;padding:4px 0}
+.crule .arr{color:var(--muted)}
+.crule code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crule.add input{flex:1;min-width:0;max-width:220px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:5px 9px;font:inherit}
 .minv{border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:11px 13px;margin-bottom:10px;font-size:13px;display:flex;gap:11px}
 .minv .ic{font-size:22px;line-height:1}
 .minv .w{flex:1;min-width:0}
@@ -2275,7 +2281,7 @@ async function renderSettings(){
     <section class="scard"><h3>${ico('refresh')} Hakkında</h3>
       <div class="credit"><b>Daypad</b> · Geliştiren: <b>${esc(AUTHOR.name)}</b> · <a href="#" id="sAuthor">GitHub ↗</a><br><small>Açık kaynak · ${esc(AUTHOR.license)} lisansı</small></div>
       <div style="color:var(--ink2);font-size:12.5px;line-height:1.7">Veriler: <code data-noi18n>${esc(DATAP)}</code><br>Kurallar: <code>rules.json</code> (senin) · <code>rules.default.json</code> (genel)<br>Kasa: <code data-noi18n>${esc(VAULTP)}</code> (AES-256)<br>Hiçbir işlem dosya silmez; her taşıma geri alınabilir.</div>
-      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="sOnb">Karşılama sihirbazını aç</button><button class="btn" id="sIdx">${ico('refresh')} İndeksi yenile</button></div></section>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="sOnb">Karşılama sihirbazını aç</button><button class="btn" id="sUninst">Daypad'i kaldır…</button><button class="btn" id="sIdx">${ico('refresh')} İndeksi yenile</button></div></section>
   </div>`;
   const deb={}; const later=(k,fn)=>{ clearTimeout(deb[k]); deb[k]=setTimeout(fn,350); };
   $('#sName').oninput=e=>later('n',()=>saveSettings({profile:{name:e.target.value.trim()}}));
@@ -2322,7 +2328,12 @@ async function renderSettings(){
   const sf=async F=>{ if(!F && window.DaypadIslands && $('#sFolders')){ try{ window.DaypadIslands.mount('folders',$('#sFolders'),{onRootChanged:()=>reloadPage()}); return; }catch(e){ console.warn('React bolumu acilamadi, eski koda donuluyor',e); } }
     F=F||await api('/api/folders').catch(()=>null); if(!F||!$('#sFolders')) return; $('#sFolders').innerHTML=foldersHTML(F,'sF');
     foldersBind(F,'sF',nf=>sf(nf),()=>reloadPage()); }; sf();
-  $('#sOnb').onclick=()=>onboarding(); $('#sIdx').onclick=async()=>{ await api('/api/index',{}); toast('İndeks arka planda yenileniyor'); };
+  $('#sOnb').onclick=()=>onboarding();
+  $('#sUninst').onclick=()=>{ const win=/Windows/i.test(navigator.userAgent);
+    modal("Daypad'i kaldırmak",`<p>${win?'Ayarlar › Uygulamalar › Yüklü uygulamalar › <b>Daypad › Kaldır</b>. Kaldırıcı, ayarlarının da sıfırlanmasını isteyip istemediğini sorar.':'Terminal\'de: <code>~/.daypad/uninstall.sh</code> — uygulamayı Çöp Sepeti\'ne taşır, ayarları sıfırlamak isteyip istemediğini sorar.'}</p>
+      <p class="hint">Daypad klasöründeki dosyaların, notların ve kasan hiçbir durumda silinmez. Ayarlar sıfırlanırsa silinmez, yanına yedek olarak taşınır; sonraki açılışta karşılama sihirbazı seni karşılar.</p>
+      <p>Uygulamayı kaldırmadan yalnızca baştan başlamak istersen ayarlarını şimdi sıfırlayabilirsin.</p>`,
+      [['Vazgeç',''],['Ayarları sıfırla ve sihirbazı aç','',async()=>{ try{ const r=await api('/api/reset-settings',{}); toast('Ayarlar yedeğe taşındı: '+r.backup); setTimeout(reloadPage,900); }catch(e){ toast(e.message); } }]]); }; $('#sIdx').onclick=async()=>{ await api('/api/index',{}); toast('İndeks arka planda yenileniyor'); };
 }
 
 /* ---------- KLASORLER (sihirbaz + ayarlar) ---------- */
@@ -2459,9 +2470,28 @@ function localAiBind(L, pre, redraw){
 }
 function lpTick(refresh, base, model){
   const tick=async()=>{ const nl=await refresh(); if(!nl) return; if(nl.pull.running) return setTimeout(tick,1200);
-    if(nl.pull.status==='success'){ await api('/api/localai/use',{base_url:base, model}); await loadLauncher(); toast('Model hazır — asistan artık yerel çalışıyor 🔒'); refresh(); }
-    else if(nl.pull.error) toast('İndirilemedi: '+nl.pull.error); };
+    if(nl.pull.status==='success'){ await api('/api/localai/use',{base_url:base, model}); await loadLauncher(); refresh();
+      asstSay(`Model hazır ✓ <b>${esc(model)}</b> indirildi; asistan artık bu bilgisayarda çalışıyor 🔒 Bir şey sor, deneyelim: <a href="#" data-cmd="? merhaba, kendini tanıt">“merhaba”</a>`); }
+    else if(nl.pull.error) asstSay('Model indirilemedi: '+esc(nl.pull.error)+' — <a href="#" data-cmd="yerel model">tekrar dene</a>'); };
   tick();
+}
+/* Kurulum sonrasi: eksik kalan adimlari asistan bildirim olarak soyler (yerel model, kasa, duzenle) */
+async function setupNextSteps(){
+  try{ if(localStorage.getItem('dp-next-steps')!=='1') return; localStorage.removeItem('dp-next-steps'); }catch(e){}
+  const steps=[], L=await api('/api/localai').catch(()=>null), ov=S.ov||{};
+  if(L){ const run=L.running.filter(r=>!r.auth), P=L.pull||{}, cur=L.current||{};
+    const omlxRun=run.some(r=>r.name==='oMLX');
+    if(P.running) steps.push(`Model iniyor: <b>${esc(P.model)}</b>${P.total?' (%'+Math.round(P.done/P.total*100)+')':''} — bitince haber vereceğim`);
+    else if(cur.model) steps.push(`✓ Asistan yerel modelle çalışıyor: <b>${esc(cur.model)}</b> 🔒`);
+    else if(L.ollama_installed && !L.ollama_running && !omlxRun) steps.push(`Ollama kurulu ama çalışmıyor — <a href="#" data-cmd="yerel model">başlat</a>`);
+    else if(L.omlx?.installed && !omlxRun && !L.ollama_running) steps.push(`oMLX kurulu ama çalışmıyor — <a href="#" data-cmd="yerel model">başlat</a>`);
+    else if(run.length && !run.some(r=>r.models.length)) steps.push(`${esc(run[0].name)} hazır ama henüz model yok — <a href="#" data-cmd="yerel model">bir model indir</a>`);
+    else if(run.some(r=>r.models.length)) steps.push(`Yerel model var ama asistan ona bağlı değil — <a href="#" data-cmd="yerel model">seç</a>`);
+    for(const r of L.running.filter(r=>r.auth)) steps.push(`${esc(r.name)} API anahtarı istiyor — <a href="#" data-cmd="bağlantılar">anahtarı ekle</a>`); }
+  if(ov.vault && !ov.vault.exists) steps.push(`Şifreli Kasa henüz yok — <a href="#" data-cmd="kasa">kuralım mı?</a>`);
+  if(ov.pending?.count) steps.push(`<b>${ov.pending.count}</b> dosya düzenlenmeyi bekliyor — <a href="#" data-cmd="düzenle">önizle</a>`);
+  if(!steps.length) return;
+  asstSay(`Kurulum tamam 🎉 Sıradakiler:<ul>${steps.map(x=>`<li>${x}</li>`).join('')}</ul>`);
 }
 
 /* ---------- KARSILAMA SIHIRBAZI ---------- */
@@ -2489,7 +2519,7 @@ function onboarding(){
       body=`<div class="fld"><span>Vurgu rengi</span>${accentPicker(d,'oAcc')}</div><div class="fld"><span>Tema</span>${segc('oMode',[['auto','Otomatik'],['light','Açık'],['dark','Koyu']],d.theme.mode)}</div>
         <div class="hero" style="padding:18px 20px;margin-top:6px"><div class="hav" style="width:64px;height:64px">${avatarHTML(d.profile,64,{anim:true})}</div><div><h1 style="font-size:20px">${greet()}${d.profile.name?', '+esc(d.profile.name):''}</h1><div class="sub">Böyle görünecek</div></div></div>`; }
     if(step===2){ title='Klasörler 📁'; sub='Daypad dosyalarını nerede tutsun, nerelere baksın? Tümünü sonra Ayarlar › Klasörler\'den değiştirebilirsin.';
-      if(!W.fold) body='<div class="empty"><div class="spinner"></div></div>'; else body=foldersHTML(W.fold,'oF'); }
+      if(!W.fold) body='<div class="empty"><div class="spinner"></div></div>'; else body='<div id="oFold"></div>'; }
     if(step===3){ title='Notlar 📝'; sub='Notlarını hangi araçta tutuyorsun? Daypad onunla çalışsın. Sonra Ayarlar › Notlar\'dan değiştirebilirsin.';
       body = W.ncfg ? notesCfgHTML(W.ncfg,'oN') : '<div class="empty"><div class="spinner"></div></div>'; }
     if(step===4){ title='Adresler ve kısayollar 🔗'; sub='İşaretlediklerin eklenir. Kısayol kelimesiyle aramadan açarsın: ör. '+('“gh daypad”')+'.';
@@ -2531,7 +2561,9 @@ function onboarding(){
     if(step===5 && !W.lai){ W.lai=await api('/api/localai').catch(()=>({running:[],models:[]})); return render(); }
     if(step===5 && W.lai){ localAiBind(W.lai,'oL',nl=>{ W.lai=nl; render(); }); }
     if(step===2 && !W.fold){ W.fold=await api('/api/folders').catch(()=>null); if(W.fold) return render(); }
-    if(step===2 && W.fold){ foldersBind(W.fold,'oF',nf=>{ W.fold=nf; render(); },()=>{ W.rootChanged=true; }); }
+    if(step===2 && W.fold){ let done=false;
+      if(window.DaypadIslands && $('#oFold')){ try{ window.DaypadIslands.mount('folders',$('#oFold'),{onRootChanged:()=>{ W.rootChanged=true; }}); done=true; }catch(e){ console.warn('React bolumu acilamadi, eski koda donuluyor',e); } }
+      if(!done){ $('#oFold').innerHTML=foldersHTML(W.fold,'oF'); foldersBind(W.fold,'oF',nf=>{ W.fold=nf; render(); },()=>{ W.rootChanged=true; }); } }
     if(step===5){ $('#oAiOn').onchange=e=>W.ai.enabled=e.target.checked; $('#oAbout').oninput=e=>W.ai.about=e.target.value; }
     if(step===6 && !W.inst){ W.inst=(await api('/api/addons').catch(()=>({}))).installed||{}; return render(); }
     if(step===6){ d.addons=d.addons||{}; ONB_ADDONS.forEach(a=>{ const c=$('#oAd_'+a.k); if(c) c.onchange=e=>d.addons[a.k]=e.target.checked; }); }
@@ -2548,7 +2580,8 @@ function onboarding(){
       W.links.filter(x=>x.on).concat(W.custom).forEach(x=>{ if(!haveU.has(x.url.replace(/\/$/,''))){ const it={type:'url',name:x.name,url:x.url,group:x.group||'Adresler'}; if(x.kw) it.kw=x.kw; if(x.tpl) it.tpl=x.tpl; items.push(it); } });
       await saveLauncher(items);
     }catch(e){ toast('Bağlantılar kaydedilemedi: '+e.message); } }
-    el.remove(); if(W.rootChanged) return reloadPage(); loadHome(); setTimeout(()=>{ asstToggle(true); hop(); },400); }
+    try{ localStorage.setItem('dp-next-steps','1'); }catch(e){}
+    el.remove(); if(W.rootChanged) return reloadPage(); loadHome(); setTimeout(()=>{ asstToggle(true); hop(); setTimeout(setupNextSteps,900); },400); }
   render();
 }
 
@@ -2730,6 +2763,7 @@ async function asstRun(text){
   const ck = Object.keys(COLORS).find(k=>f.includes(k));
   if(ck && /(renk|tema|yap|olsun|^\w+$)/.test(f)){ await saveSettings({theme:{accent:COLORS[ck]}}); hop(); return say(`Bundan sonra ${ck} 🎨 Beğenmezsen Ayarlar'da 8 hazır renk + istediğin renk var.`); }
   if(/^renk/.test(f)){ return say(`Hangi renk? ${Object.keys(COLORS).slice(0,9).map(c=>`<a href="#" data-cmd="renk ${c}">${c}</a>`).join(' · ')}`); }
+  if(/^(yerel model|yerel yapay zeka|ollama|omlx|local model)/.test(f)){ show('integrations'); setTimeout(()=>$('#aiLocal')?.scrollIntoView({behavior:'smooth',block:'center'}),400); return say('Yerel model kutusu burada — kur, başlat ya da model indir. Her adım önce onay sorar.'); }
   if(/(baglanti|entegrasyon|kisayol)/.test(f)){ show('integrations'); return say('Bağlantılar açık — uygulama, adres, kısayol ve komut ekleyebilirsin.'); }
   if(/(ayar|avatar|profil|kisisel)/.test(f)){ show('settings'); return say('Ayarlar açık — avatarını, rengini, adımı buradan değiştirebilirsin.'); }
   if(/^(merhaba|selam|hey|gunaydin|iyi aksamlar|iyi gunler)/.test(f)) return say(`${greet()}! ${S.settings.profile.avatar==='frog'?'Ribbit 🐸 ':''}Ne arıyoruz bugün?`);
@@ -3933,7 +3967,7 @@ setInterval(()=>{ loadSlack(); }, 60000);
   else if(['files','notes','organize','history','vault','settings','integrations','mail'].includes(h[0])) show(h[0]); else loadHome();
   if(h.includes('term')) dockOpen(true);
   if(h.includes('asst')) setTimeout(()=>asstToggle(true),600);
-  if(!S.settings?.onboarded && !h.includes('noonb')) onboarding();
+  if(!S.settings?.onboarded && !h.includes('noonb')) onboarding(); else setTimeout(setupNextSteps,2500);
   if(S.settings) asstBoot();
   history.replaceState(null,'',location.pathname);
 })();

@@ -93,9 +93,10 @@ Daypad yalnızca senin izin verdiğin şeyleri okur. macOS ve Windows bu izinler
 - API anahtarları düz dosyada değil, macOS Anahtar Zinciri'nde ya da Windows Kimlik Bilgisi Yöneticisi'nde saklanır.
 
 ## Kaldırma
-- **macOS:** `~/Applications/Daypad.app`'i sil, oturum açılışında başlamayı kapatmak için `~/.daypad/install-app.sh --uninstall-login` çalıştır, sonra `~/.daypad`'i sil.
-- **Windows:** Ayarlar › Uygulamalar › Daypad › Kaldır.
-- Verilerin (ayarlar, notlar, kasa, düzenlenen dosyalar) **asla kendiliğinden silinmez**. İstersen yukarıdaki klasörleri kendin silebilirsin.
+- **macOS:** `~/.daypad/uninstall.sh` çalıştır. Uygulamayı, oturum açılışı kaydını ve `~/.daypad`'i Çöp Sepeti'ne taşır; ayarlarını sıfırlamak isteyip istemediğini sorar.
+- **Windows:** Ayarlar › Uygulamalar › Daypad › Kaldır. Kaldırıcı, ayarlarını sıfırlamak isteyip istemediğini sorar.
+- Ayarları sıfırlamak onları silmez: `Daypad-yedek-<tarih>` adıyla yanına taşınır ve bir sonraki kurulumda karşılama sihirbazı baştan açılır. Kaldırmadan baştan başlamak için: Ayarlar › Daypad'i kaldır… › Ayarları sıfırla.
+- Daypad klasöründeki dosyaların, notların ve kasan **asla silinmez**.
 
 ## Çeviri
 Arayüz Türkçe yazılmıştır. Diğer diller `ui/i18n/<dil>.json` dosyalarında durur (`"Türkçe metin": "çeviri"`). Yeni bir dil eklemek için `en.json`'u kopyala, değerleri çevir ve bir pull request aç.

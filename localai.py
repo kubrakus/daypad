@@ -137,7 +137,7 @@ def install():
         host.open_url("https://ollama.com/download")
         return {"ok": True, "opened": "https://ollama.com/download"}
     kw = {"creationflags": 0x08000000} if os.name == "nt" else {}
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800, **kw)
+    r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=1800, **kw)
     if r.returncode != 0 and not ollama_bin():
         return {"ok": False, "error": (r.stderr or r.stdout or "kurulum başarısız")[-400:]}
     start()
@@ -290,7 +290,7 @@ def omlx_install():
         host.open_url(OMLX_RELEASES)
         return {"ok": True, "opened": OMLX_RELEASES}
     for cmd in ([brew, "tap", "jundot/omlx", "https://github.com/jundot/omlx"], [brew, "install", "jundot/omlx/omlx"]):
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
+        r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=1800)
         if r.returncode != 0 and not omlx_bin():
             return {"ok": False, "error": (r.stderr or r.stdout or "kurulum başarısız")[-400:]}
     omlx_start()

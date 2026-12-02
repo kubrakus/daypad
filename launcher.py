@@ -308,7 +308,7 @@ def ai_stream(prompt, history, write, force_cli=False):
     args.append(full)
     cwd = D.DATA_DIR / "ai-cwd"
     cwd.mkdir(parents=True, exist_ok=True)
-    p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=str(cwd))
+    p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", cwd=str(cwd))  # Windows: yerel kod sayfasi Turkce harfleri bozuyordu
     streamed = False
     deadline = time.time() + 180
     try:

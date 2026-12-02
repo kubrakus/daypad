@@ -48,7 +48,7 @@ def main():
         while True:
             time.sleep(3600)
     import webview  # pywebview (WebView2)
-    webview.create_window("Daypad", url, width=1440, height=900, min_size=(960, 640))
+    webview.create_window("Daypad", url, width=1440, height=900, min_size=(960, 640), text_select=True)  # varsayilan False: metin secilemiyor, kopyalanamiyordu
     webview.start()
 
 

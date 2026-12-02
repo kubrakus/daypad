@@ -18,6 +18,7 @@ function Check(props: { on: boolean; title: React.ReactNode; sub: string; disabl
 /** Ayarlar › Klasorler: Daypad klasoru, Duzenle'nin baktigi klasorler, erisilecek diskler. */
 export default function Folders(props: { onRootChanged?: () => void }) {
   const [F, setF] = useState<FoldersInfo | null>(null);
+  const [kw, setKw] = useState('');
   const h = host();
 
   useEffect(() => {
@@ -75,6 +76,22 @@ export default function Folders(props: { onRootChanged?: () => void }) {
             }}>Değiştir…</button>
           )}
         </div>
+        {F.win && !F.root_lock && F.drives.length > 1 && (
+          <div className="dchips">
+            <small className="hint">Hangi diskte dursun?</small>
+            {F.drives.map((d) => {
+              const norm = (x: string) => x.replace(/\\/g, '/').toLowerCase();
+              const on = norm(F.root).startsWith(norm(d.path));
+              return (
+                <button key={d.path} className={'btn sm' + (on ? ' on' : '')} disabled={on} onClick={async () => {
+                  // sistem diski: kullanici klasoru (varsayilan); diger diskler: X:\Daypad
+                  const nf = await save({ root: d.system ? F.root_default : d.path });
+                  if (nf) { h.toast('Daypad klasörü: ' + h.tilde(nf.root)); props.onRootChanged?.(); }
+                }}>{d.label}</button>
+              );
+            })}
+          </div>
+        )}
         <small className="hint">
           {F.root_lock ? 'Kasa bu klasörde olduğu için yeri değiştirilemez.'
             : F.root_used ? 'Değiştirirsen bu klasördeki dosyalar taşınmaz, yerinde kalır.'
@@ -93,6 +110,32 @@ export default function Folders(props: { onRootChanged?: () => void }) {
           const p = await pick('Düzenle bu klasöre de baksın');
           if (p) save({ sources: [...F.sources, p] });
         }}>+ Klasör ekle…</button>
+      </div>
+      <div className="fld">
+        <span>Kendi kuralların — adında bu kelime geçen dosyaları şu klasöre taşı</span>
+        {(F.custom_rules || []).map((r, i) => (
+          <div key={r.kw + r.dest} className="crule">
+            <b>“{r.kw}”</b><span className="arr">→</span><code data-noi18n title={r.dest}>{h.tilde(r.dest)}</code>
+            <button className="btn sm" onClick={() => {
+              const rest = F.custom_rules.filter((_, j) => j !== i);
+              setF({ ...F, custom_rules: rest });
+              save({ custom_rules: rest });
+            }}>Kaldır</button>
+          </div>
+        ))}
+        <div className="crule add">
+          <input value={kw} maxLength={60} placeholder="ör. fatura" onChange={(e) => setKw(e.target.value)} />
+          <button className="btn sm" disabled={kw.trim().length < 2} onClick={async () => {
+            const k = kw.trim();
+            const p = await pick(`“${k}” geçen dosyalar hangi klasöre gitsin?`);
+            if (!p) return;
+            const nf = await save({ custom_rules: [...(F.custom_rules || []), { kw: k, dest: p }] });
+            if (nf) { setKw(''); h.toast(`Kural eklendi: “${k}” → ${h.tilde(p)}`); }
+          }}>Klasör seç ve ekle…</button>
+        </div>
+        <small className="hint" style={{ display: 'block', marginTop: 4 }}>
+          Düzenle önce senin kurallarına bakar. Büyük/küçük harf ve Türkçe karakter fark etmez. Taşımadan önce her zaman önizleme gösterilir; hiçbir şey silinmez.
+        </small>
       </div>
       <div className="fld">
         <span>Arama ve gezinme için erişebileceği yerler</span>
